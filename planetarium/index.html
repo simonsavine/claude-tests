@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tonight’s sky</title>
+<meta name="claude:search" content="An interactive planetarium with a guided tour of tonight’s sky. Drag, zoom and scrub through the night to see real star, planet and Moon positions for any place and date, tap anything to identify it, and step through a tour from dusk to dawn. Full-screen night sky over a dark horizon. Also: star map, sky chart, stargazing guide, like Stellarium.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eaf1ee;--soft:#aebfc0;--panel:#0c2129f2;--line:#33505a;--rose:#ff9c8a;--deep:#06161d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:400 16px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
+canvas{display:block}
+#gl,#sky{position:fixed;inset:0;width:100%;height:100%}
+#sky{touch-action:none;cursor:grab;outline-offset:-4px}#sky.drag{cursor:grabbing}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+h1,h2,h3,p{margin:0;font-weight:500}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.go{background:var(--rose);border-color:var(--rose);color:#2a0d08;font-weight:600}
+button[aria-pressed=true],button[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--deep)}
+button:disabled{opacity:.4;cursor:default}
+input[type=text],input[type=number],input[type=date],select{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#06161d}
+header{position:fixed;top:0;left:0;right:0;padding:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font-size:30px;line-height:1.05;margin-right:auto;pointer-events:none;text-shadow:0 0 14px var(--deep)}
+.pop{position:fixed;top:72px;right:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100% - 210px);overflow:auto;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;z-index:3}
+.pop h2{font-size:20px;margin-bottom:10px}.pop label{display:block;color:var(--soft);font-size:15px}.pop label+label,.pop .row{margin-top:12px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.pop .check{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;color:var(--ink);font-size:16px}
+.check input{width:20px;height:20px;accent-color:var(--rose);flex:none}
+.pop small,.pop p{display:block;color:var(--soft);font-size:14px;margin-top:12px}
+.hits{list-style:none;margin:8px 0 0;padding:0}
+.hits button{width:100%;border:0;border-radius:8px;background:none;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:0 8px}
+.hits button:hover{background:#1b3843}.hits span{color:var(--soft);font-size:14px;text-align:right}
+#card{position:fixed;left:16px;top:76px;width:360px;max-height:calc(100% - 212px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;z-index:2}
+#body{overflow:auto;padding:20px 20px 8px}
+#body h2{font-size:32px;line-height:1.08}
+#body p{margin-top:12px;max-width:62ch}#body .when{color:var(--rose);font-size:17px;margin-top:6px}#body .need{color:var(--soft);font-size:15px;margin-top:4px}
+#scope{width:100%;height:190px;margin-top:14px;border-radius:10px;background:#020a0e}
+#body figcaption{color:var(--soft);font-size:14px;margin-top:6px}figure{margin:0}
+#body ol{list-style:none;margin:14px 0 0;padding:0}
+#body li button{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;display:grid;grid-template-columns:78px 1fr;text-align:left;padding:8px 4px;align-items:baseline}
+#body li button:hover{background:#1b3843}#body li time{color:var(--rose)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 6px}dt{color:var(--soft)}dd{margin:0}
+#foot{display:flex;gap:8px;padding:12px 20px 16px;align-items:center}#foot button{padding:0 14px}#foot .grow{margin-left:auto}
+#bar{height:3px;background:var(--line);border-radius:14px 14px 0 0;overflow:hidden;flex:none}#bar i{display:block;height:100%;width:0;background:var(--rose)}
+footer{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 14px;display:grid;grid-template-columns:auto auto 1fr auto;gap:8px 12px;align-items:center;background:#06161dfa}
+#clock{font-size:26px;font-weight:500;line-height:1;min-width:112px;font-variant-numeric:tabular-nums}#clock small{display:block;font-size:14px;font-weight:400;color:var(--soft);margin-top:4px}
+#track{position:relative;height:52px}
+#strip{position:absolute;left:0;right:0;top:6px;height:22px;border-radius:11px;border:1px solid var(--line)}
+#strip i{position:absolute;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ink);opacity:.75}
+#strip i.on{background:var(--rose);opacity:1;box-shadow:0 0 0 3px #06161d}
+#hours{position:absolute;left:0;right:0;top:32px;font-size:13px;color:var(--soft);line-height:1.3}#hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#time{position:absolute;left:0;top:-5px;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+#time::-webkit-slider-runnable-track{background:none}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:34px;border-radius:6px;background:var(--ink);border:2px solid var(--deep)}
+#time::-moz-range-thumb{width:10px;height:30px;border-radius:6px;background:var(--ink);border:2px solid var(--deep)}
+#red{position:fixed;inset:0;background:#f00;mix-blend-mode:multiply;pointer-events:none;z-index:9}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px) and (min-width:641px){#card{width:310px}#body h2{font-size:28px}}
+@media(max-width:640px){
+ header{padding:10px 12px;gap:6px}h1{font-size:23px;width:100%}header button{padding:0 13px;font-size:15px}.pop{top:98px;right:12px;width:calc(100vw - 24px)}
+ #card{left:0;right:0;top:auto;bottom:122px;width:auto;max-height:43%;border-radius:14px 14px 0 0;border-width:1px 0 0}#body{padding:14px 16px 4px}#body h2{font-size:25px}#foot{padding:8px 16px 10px}#scope{height:150px}
+ footer{grid-template-columns:1fr auto auto;padding:8px 14px 8px}#track{grid-column:1/-1;grid-row:2}#clock{font-size:22px}
+}
+@media(max-height:560px) and (min-width:641px){#card{top:66px;max-height:calc(100% - 154px)}}
+</style></head><body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="sky" tabindex="0" role="application" aria-label="Sky map. Arrow keys look around, plus and minus zoom."></canvas>
+<header>
+ <h1>Tonight’s sky</h1>
+ <button id="placeBtn" aria-expanded="false" data-pop="placePop">Place and date</button>
+ <button id="findBtn" aria-expanded="false" data-pop="findPop">Find</button>
+ <button id="viewBtn" aria-expanded="false" data-pop="viewPop">View</button>
+ <button id="dome">Whole sky</button>
+</header>
+<section class="pop" id="placePop" aria-label="Place and date" hidden>
+ <h2>Place and date</h2>
+ <label>City<input type="text" id="city" autocomplete="off" placeholder="Type a city"></label><ul class="hits" id="cityHits"></ul>
+ <div class="row"><label>Latitude<input type="number" id="lat" step="0.01" min="-90" max="90"></label><label style="margin:0">Longitude<input type="number" id="lon" step="0.01" min="-180" max="180"></label></div>
+ <label style="margin-top:12px">Night of<input type="date" id="date" min="1900-01-01" max="2100-12-31"></label>
+ <small id="tzNote"></small>
+</section>
+<section class="pop" id="findPop" aria-label="Find" hidden>
+ <h2>Find in the sky</h2><label>Star, planet, constellation or Messier number<input type="text" id="q" autocomplete="off" placeholder="Try Vega, Saturn or M42"></label><ul class="hits" id="hits"></ul>
+</section>
+<section class="pop" id="viewPop" aria-label="View" hidden>
+ <h2>View</h2>
+ <label>Your sky<select id="dark"><option value="6.6">Dark countryside</option><option value="5.2">Suburb</option><option value="3.8">City</option></select></label>
+ <div id="layers" style="margin-top:8px"></div>
+ <small>Star data: Hipparcos stars and Milky Way outlines from d3-celestial by Olaf Frohn (BSD). Planet, Moon and rise times: Astronomy Engine by Don Cross (MIT). The hills are invented.</small>
+</section>
+<section id="card" aria-live="polite" aria-label="Guide"><div id="bar"><i></i></div><div id="body"><h2>Setting up the sky</h2><p>Loading stars and planets…</p></div><div id="foot"></div></section>
+<footer>
+ <div id="clock"></div>
+ <button id="run" aria-pressed="false">Play night</button>
+ <div id="track"><div id="strip"></div><div id="hours"></div><input type="range" id="time" min="0" max="1" step="0.0005" aria-label="Time of night"></div>
+ <button id="now">Now</button>
+</footer>
+<div id="red" hidden></div>
+<script src="lib/astronomy.browser.min.js"></script><script src="data/sky.js"></script><script src="tour.js"></script><script src="app.js"></script>
+</body></html>
