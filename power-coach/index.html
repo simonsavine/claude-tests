@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Powerbuilding coach</title>
+<meta name="claude:search" content="A powerbuilding coach and workout log. It writes each session for squat, bench, deadlift, overhead press and size work, shows the loaded barbell, times rests, and adjusts weights from the sets you log. Charts strength, weekly sets per muscle, records and history. Plywood lifting-platform look with coloured plates. Also: gym tracker, strength program, lifting log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191512);--ink:light-dark(#1b1613,#f4ece3);--soft:light-dark(#655a51,#b8aa9c);--line:light-dark(#ddd3c8,#443a32);--field:light-dark(#f6f0e8,#262019);--wood:#dfae74;--dark:#1b1613;--red:light-dark(#c4122b,#ff6f7c);--btn:#c4122b;--good:light-dark(#1c6b3a,#7ed39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;padding-bottom:90px}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{line-height:1.1;font-weight:750;font-stretch:112%}h2{font-size:26px}h3{font-size:19px}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer}button:hover{border-color:var(--ink)}
+button.go{background:var(--btn);border-color:var(--btn);color:#fff}button.go:hover{background:#9f0d21}button.txt{border:0;background:none;padding:0 6px;text-decoration:underline;text-underline-offset:3px;font-weight:500;color:var(--soft)}
+input,select,textarea{width:100%;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}textarea{padding:10px;min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid #2467d1;outline-offset:2px}
+label{display:block;font-size:15px;color:var(--soft)}label>input,label>select{margin-top:4px;color:var(--ink)}
+.hero{background:var(--wood);color:var(--dark);background-image:repeating-linear-gradient(90deg,#0000 0 178px,#a8773f3d 178px 180px)}
+.hero :focus-visible{outline-color:#1b1613}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:12px}.top strong{font-size:18px;font-weight:750;font-stretch:112%;margin-right:auto}
+nav{display:flex;gap:2px}nav a{color:inherit;text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600}nav a:hover{background:#0001}nav a[aria-current]{background:var(--dark);color:#fff}
+.stage{padding-block:14px 26px}.stage h1{font-size:clamp(34px,5.5vw,52px)}.stage .sub{font-size:17px;margin-top:6px;max-width:62ch}
+.bar{width:100%;height:auto;display:block;margin-top:10px}
+.lift{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;margin-top:8px}.lift b{font-size:clamp(34px,6vw,50px);font-weight:800;font-stretch:118%;line-height:1}.lift span{font-size:17px}
+main{padding-block:28px}
+.say{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:8px;display:grid;gap:8px;max-width:70ch}
+.ex{padding-block:22px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px 40px}
+.ex p{color:var(--soft);font-size:15px;margin-top:6px}.ex .tools{display:flex;flex-wrap:wrap;gap:0 10px;margin:4px 0 0 -6px}
+.set{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(0,1fr) 92px;gap:8px;align-items:center;margin-bottom:8px}.set.h{margin:0 0 4px;font-size:14px;color:var(--soft)}
+.set>span{font-weight:600;font-size:15px}.set input{text-align:center;font-size:19px;font-weight:700;background:var(--field);border-color:#0000}.set button{padding:0 6px}
+.set.done input{background:none;border-color:var(--line)}.set.done button{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.rir{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 14px;padding:12px;background:var(--field);border-radius:6px}.rir p{width:100%;margin:0;color:var(--ink)}.rir button{min-width:46px;padding:0 8px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;margin-top:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:700;font-size:17px;margin-bottom:6px}
+.err{color:var(--red);font-weight:600}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:28px 36px;margin:18px 0 44px}.big svg{width:100%;height:130px;display:block;margin-top:8px;overflow:visible}.big b{font-size:34px;font-weight:800;font-stretch:115%;line-height:1.1}.big p{font-size:15px;color:var(--soft)}
+.mus{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:5px 0}.mus div{height:20px;position:relative;background:linear-gradient(90deg,#0000 40%,var(--zone) 40% 80%,#0000 80%);--zone:light-dark(#efe3d3,#3a3026)}.mus i{position:absolute;inset:3px auto 3px 0;background:var(--red);border-radius:0 3px 3px 0}.mus b{text-align:right}
+.hist li{border-bottom:1px solid var(--line);padding:16px 0}.hist .row{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.hist .row h3{margin-right:auto}.hist dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 16px;margin:8px 0 0;font-size:15px}.hist dt{color:var(--soft)}.hist dd{margin:0}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:24px;margin:16px 0 36px}.weeks li{border-top:6px solid var(--line);padding-top:10px}.weeks li.now{border-color:var(--btn)}.weeks p,.days p{font-size:15px;color:var(--soft);margin-top:4px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:28px 36px;margin-top:16px}.days button{margin-top:10px}
+#rest{position:fixed;left:0;right:0;bottom:0;background:var(--dark);color:#fff;z-index:5;padding:10px 0 max(10px,env(safe-area-inset-bottom,0px))}#rest .in{display:flex;gap:10px;align-items:center}#rest b{font-size:28px;font-weight:800;font-stretch:115%;font-variant-numeric:tabular-nums;margin-right:auto}#rest button{background:none;color:#fff;border-color:#776a5f}#rest i{position:absolute;left:0;top:0;height:4px;background:#ffc93c}
+#msg{position:fixed;left:50%;translate:-50% 0;bottom:86px;background:var(--dark);color:#fff;padding:6px 6px 6px 18px;border-radius:6px;z-index:6;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);border:1px solid #776a5f}#msg button{background:none;color:#fff;border-color:#776a5f}
+.note{background:var(--field);padding:12px 16px;border-radius:6px;margin-bottom:20px;font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:760px){.ex{grid-template-columns:minmax(0,1fr)}.top strong{width:100%}nav{margin-left:-12px}.set{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 78px}}
+@media(max-width:420px){nav a{padding:10px 10px}.hist dl{grid-template-columns:minmax(0,1fr)}.hist dd{margin-bottom:6px}}
+</style></head><body>
+<div class="hero"><header class="in top"><strong>Powerbuilding coach</strong><nav id="nav" hidden><a href="#train">Train</a><a href="#progress">Progress</a><a href="#history">History</a><a href="#plan">Plan</a></nav></header><div class="in stage" id="stage"><h1>Opening your log</h1></div></div>
+<main class="in" id="main"></main>
+<div id="rest" hidden><i></i><div class="in"><span>Rest</span><b role="timer"></b><button id="more">+30 s</button><button id="skip">Done</button></div></div>
+<div id="msg" role="status" hidden></div>
+<script src="coach.js"></script><script src="app.js"></script>
+</body></html>
