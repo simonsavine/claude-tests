@@ -1,4 +1,16 @@
 # claude-tests
 
-`lastlamp/` is an early draft of a browser FPS: rules and maps only, with no graphics yet, so it is not playable.
-`node lastlamp/test/bot.js` has a bot play the draft maps.
+## Blackout
+
+A grounded first-person shooter for the browser. The planned mission: the power is out, you are an ex-soldier who lives in the building, and you fight your way up to a witness on the top floor.
+
+What exists now is a test level, `blackout/index.html`: one dark flat, one pistol, one gunman and one neighbour. Positions change every run. Open it to play; there is no build step.
+
+- `js/flat.js`: rooms, doors, furniture, what bullets pass through, path finding
+- `js/minds.js`: how the gunman and neighbour behave (reaction times and accuracy are here)
+- `js/main.js`: movement, shooting, reloading, menus (speeds and damage are at the top)
+- `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
+- `js/audio.js`: synthesised sound
+- `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
+
+`node blackout/test/flat.test.js` checks that every room and hiding place can be reached. Run it after moving walls or furniture.
