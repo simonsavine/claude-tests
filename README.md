@@ -9,6 +9,7 @@ What exists now is a test level, `blackout/index.html`: one dark flat, one pisto
 - `js/flat.js`: rooms, doors, furniture, what bullets pass through, path finding
 - `js/minds.js`: how the gunman and neighbour behave (reaction times and accuracy are here)
 - `js/main.js`: movement, shooting, reloading, menus (speeds and damage are at the top)
+- `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing

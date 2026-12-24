@@ -32,9 +32,11 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #cross{position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#f2efe6d0;box-shadow:0 0 2px #000}
 #from{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#from::after{content:"";position:absolute;left:-46px;top:-150px;width:92px;height:26px;border-top:7px solid var(--red);border-radius:50%}
 #pad{display:none}@media(pointer:coarse){#pad.on{display:block}#keys{display:none}}
-@media(pointer:coarse){#say{bottom:auto;top:84px;width:min(62vw,30em);font-size:17px}#ammo{bottom:auto;top:14px;right:92px}#goal{max-width:44vw}}
+@media(pointer:coarse){#say{bottom:auto;top:84px;width:min(62vw,30em);font-size:17px}#ammo{bottom:auto;top:14px;right:82px}#goal{max-width:44vw}}
 #pad>*{position:fixed;border-radius:50%;background:#12181a90;border:1px solid #ece8dd40;display:grid;place-items:center;font-size:14px;font-weight:600;padding:0;min-height:0;color:var(--ink)}
 #stick{left:26px;bottom:34px;width:124px;height:124px}#stick i{width:50px;height:50px;border-radius:50%;background:#ece8dd70}
+#pad #bPause{right:18px;top:14px;width:46px;height:44px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:var(--ink)}
+@media(pointer:coarse) and (max-width:560px){#say{top:122px;width:84vw}#pad #bCrouch{left:59px!important;bottom:176px!important}}
 #look{inset:0 0 0 42%;border-radius:0!important;background:none!important;border:0!important}
 </style>
 </head>
@@ -48,7 +50,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
   <div id="look"></div><div id="stick"><i></i></div>
   <button id="bFire" style="right:28px;bottom:96px;width:84px;height:84px">Fire</button><button id="bAim" style="right:124px;bottom:44px;width:66px;height:66px">Aim</button>
   <button id="bReload" style="right:36px;bottom:192px;width:58px;height:58px">Reload</button><button id="bUse" style="right:128px;bottom:126px;width:58px;height:58px">Use</button>
-  <button id="bCrouch" style="left:164px;bottom:34px;width:58px;height:58px">Crouch</button><button id="bTorch" style="right:112px;bottom:200px;width:54px;height:54px">Torch</button><button id="bPause" style="right:20px;top:16px;width:52px;height:52px">Pause</button>
+  <button id="bCrouch" style="left:164px;bottom:34px;width:58px;height:58px">Crouch</button><button id="bTorch" style="right:112px;bottom:200px;width:54px;height:54px">Torch</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
 </div>
 <div id="panel">
   <h1 id="title">Blackout: flat 12</h1>
@@ -60,6 +62,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 <script src="vendor/three.min.js"></script>
 <script src="js/flat.js"></script>
 <script src="js/textures.js"></script>
+<script src="js/clothes.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/people.js"></script>
 <script src="js/audio.js"></script>

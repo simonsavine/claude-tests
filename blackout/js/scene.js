@@ -3,17 +3,17 @@ const srgb = h => new THREE.Color(h);
 
 class Kit { // collects shapes per material
   constructor(mats) { this.mats = mats; this.b = {}; }
-  raw(mat, pos, nor, uv, col) { const b = this.b[mat] ||= { p: [], n: [], u: [], c: [] }; for (let i = 0; i < pos.length; i++) { b.p.push(...pos[i]); b.n.push(...nor[i]); b.u.push(...uv[i]); b.c.push(col.r, col.g, col.b); } }
+  raw(mat, pos, nor, uv, col) { const b = this.b[mat] ||= { p: [], n: [], u: [], c: [] }; for (let i = 0; i < pos.length; i++) { b.p.push(...pos[i]); b.n.push(...nor[i]); b.u.push(...uv[i]); const c = col.length ? col[i] : col; b.c.push(c.r, c.g, c.b); } }
   quad(mat, a, b, c, d, n, uv, tint = '#fff') { this.raw(mat, [a, b, c, a, c, d], [n, n, n, n, n, n], [uv[0], uv[1], uv[2], uv[0], uv[2], uv[3]], srgb(tint)); }
   add(mat, geo, m, tint = '#fff', scale = 1) { // texture is projected from the side each face points to
-    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, col = srgb(tint), P = [], N = [], U = [], v = new THREE.Vector3(), w = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), seed = (m.elements[12] * 7.3 + m.elements[14] * 3.1) % 1;
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, C = g.attributes.color, col = srgb(tint), P = [], N = [], U = [], v = new THREE.Vector3(), w = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), seed = (m.elements[12] * 7.3 + m.elements[14] * 3.1) % 1;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i); const k = 3 * Math.floor(i / 3); w.fromBufferAttribute(n, k).add(new THREE.Vector3().fromBufferAttribute(n, k + 1)).add(new THREE.Vector3().fromBufferAttribute(n, k + 2));
       const X = Math.abs(w.x), Y = Math.abs(w.y), Z = Math.abs(w.z); U.push((Y > X && Y > Z ? [v.x, v.z] : X > Z ? [v.z, v.y] : [v.x, v.y]).map(q => q * scale + seed));
       const q = v.clone().applyMatrix4(m); P.push([q.x, q.y, q.z]); const r = new THREE.Vector3().fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push([r.x, r.y, r.z]);
     }
     const keep = P.map((_, i) => { const [a, b, c] = [0, 1, 2].map(q => P[3 * Math.floor(i / 3) + q]), u = b.map((x, q) => x - a[q]), w = c.map((x, q) => x - a[q]); return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) > 1e-8; }), f = a => a.filter((_, i) => keep[i]); // slivers with no area render as sparks
-    this.raw(mat, f(P), f(N), f(U), col);
+    this.raw(mat, f(P), f(N), f(U), C ? f(P.map((_, i) => new THREE.Color().fromBufferAttribute(C, i).multiply(col))) : col);
   }
   box(mat, x, y, z, w, h, d, o = {}) { // x, z centre; y is the bottom
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)); m.setPosition(x, y + h / 2, z);
@@ -138,9 +138,7 @@ function dress(K) { // the small stuff that makes it lived in
   K.box('metal', -1, 0, 9.36, .95, 2.05, .04, { tint: '#8a3a30' }); K.box('metal', -1, .95, 9.33, .7, .05, .05, { tint: '#aaa' }); for (const s of [-1, 1]) K.box('metal', -1 + s * .52, 0, 9.36, .08, 2.12, .08, { tint: '#6a6e6c' });
   for (const x of [-1.72, -1.62]) K.rod('metal', x, CEIL - .14, 4, .022, .022, 10.8, { rx: Math.PI / 2, tint: '#8c8a80' });
   K.rod('metal', -1.75, .5, 4.6, .07, .07, .45, { tint: '#a02a22' }); K.rod('metal', -1.75, .95, 4.6, .03, .02, .08, { tint: '#222' });
-  K.box('wood', .32, 0, 3.52, .02, 0.01, .02, {}); // hall: coat pegs, coats, shoes and a mirror
-  K.box('wood', 2.9, 1.68, 3.375, 1, .09, .025, { tint: '#7a563f' }); for (let i = 0; i < 4; i++) { K.rod('metal', 2.52 + i * .25, 1.69, 3.41, .008, .008, .06, { rx: 1.57, tint: '#b59a5a' }); if (i !== 2) K.box('cloth', 2.52 + i * .25, .86, 3.44, .22, .82, .1, { tint: ['#3d4448', '#6a3a2c', '', '#4a4a38'][i], r: .045 }); }
-  for (let i = 0; i < 5; i++) K.box('cloth', 2.5 + i * .2 + (i % 2) * .04, 0, 3.52, .085, .07, .25, { tint: ['#2a2422', '#2a2422', '#8a8478', '#8a8478', '#5a3a2a'][i], r: .025, ry: hash(i, 3) * .3 - .15 });
+  coatRack(K, 3.36); // hall: coats, shoes and a mirror
   K.box('wood', 4.3, 1, 4.825, .02, .01, .01, {}); K.box('wood', 2.55, 1.15, 4.825, .5, .8, .02, { tint: '#8a6a44', r: .006 }); K.box('ceramic', 2.55, 1.19, 4.81, .42, .72, .008, { tint: '#8c9aa0', r: .002 });
   const art = (x, y, z, w, h, side, c1, c2) => { const X = side === 'x'; K.box('wood', x, y, z, X ? .025 : w, h, X ? w : .025, { tint: '#3a2c22' }); K.box('painted', x, y + .03, z, X ? .03 : w - .06, h - .06, X ? w - .06 : .03, { tint: c1, r: 0 }); K.box('painted', x, y + .03, z, X ? .032 : w - .06, h * .36, X ? w - .06 : .032, { tint: c2, r: 0 }); };
   art(6.1, 1.3, 4.828, .5, .6, 'z', '#a8b0a4', '#5c6a5a'); art(8, 1.25, 4.828, .8, .55, 'z', '#c0a888', '#5a4238'); art(9.0, 1.3, 4.828, .35, .45, 'z', '#8a5a48', '#2f3c44'); art(4.672, 1.35, 6.45, .4, .5, 'x', '#b8b09c', '#74604c'); art(2.272, 1.3, 7.4, .9, .6, 'x', '#7c8c94', '#3c4a40'); art(.112, 1.4, 2, .4, .5, 'x', '#c0b490', '#8a4a36');
