@@ -22,11 +22,63 @@ function buildPistol(mats) {
   const bend = (pts, r, mat) => pts.slice(1).map((p, i) => F(pts[i], p, r * (1 - i * .06), r * (1 - (i + 1) * .06), mat));
   const R = [F([.014, -.048, .042], [.012, -.112, .066], .021, .022), F([.022, -.05, .012], [.022, -.108, .034], .015, .016), F([.018, -.1, .078], [.03, -.128, .13], .025, .025), F([.032, -.132, .135], [.1, -.23, .4], .036, .05, 'sleeve'),
     ...bend([[.026, -.034, .01], [.0245, -.028, -.026], [.01, -.036, -.043]], .0088), ...[[-.056, -.004], [-.076, .003], [-.095, .01]].flatMap(([y, z]) => bend([[.027, y, z + .004], [.02, y, z - .019], [-.002, y, z - .025], [-.019, y, z - .008]], .0094)), ...bend([[-.004, -.04, .046], [-.021, -.028, .02], [-.021, -.021, -.014]], .0098)];
-  const L = [F([-.03, -.062, .018], [-.03, -.108, .038], .017, .018), F([-.02, -.05, .036], [-.022, -.1, .056], .015, .016), F([-.03, -.108, .05], [-.052, -.138, .105], .024, .025), F([-.054, -.142, .11], [-.15, -.25, .35], .036, .05, 'sleeve'),
-    ...[[-.053, -.014], [-.073, -.007], [-.092, .0]].flatMap(([y, z]) => bend([[-.034, y, z + .012], [-.027, y - .001, z - .026], [-.002, y - .002, z - .041], [.022, y - .002, z - .03]], .0092)), ...bend([[-.03, -.046, .026], [-.026, -.028, -.012], [-.022, -.024, -.046]], .0095)];
-  const right = new THREE.Mesh(mould(R, .0036, .007, tone), hm), left = new THREE.Group(), lh = new THREE.Mesh(mould(L, .0036, .007, tone), hm); left.add(lh); g.add(right, left);
+  const right = new THREE.Mesh(mould(R, .0036, .007, tone), hm), left = new Hand(tone, hm); g.add(right, left.root); const old = mag.clone(); old.visible = false; g.add(old); // old: the empty magazine, falling
   const flash = new THREE.Group(), ft = flashTex(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); if (i) { m.rotation.y = Math.PI / 2; m.rotation.x = i * 1.57; m.position.z = -.06; m.scale.set(1, .5, 1); } flash.add(m); } flash.position.set(0, .001, -.19); flash.visible = false; g.add(flash);
-  g.traverse(o => o.layers.set(1)); return { g, slide, mag, left, lens, flash };
+  g.traverse(o => o.layers.set(1)); return { g, slide, mag, old, left, lens, flash };
+}
+
+// The left hand has real joints, so it can let go, fetch a magazine, push it home and work the slide.
+// At rest it lies palm down: fingers along -z, thumb toward +x, wrist at the origin.
+const FINGERS = [[[.028, 0, -.088], [.042, .026, .021], .0094], [[.0092, .002, -.092], [.046, .029, .021], .0096], [[-.0098, .001, -.088], [.042, .027, .02], .0093], [[-.028, -.003, -.08], [.033, .021, .018], .0084]];
+class Hand {
+  constructor(tone, mat) {
+    const P = [], names = ['palm', 'arm'], at = { palm: [0, 0, 0], arm: [0, 0, 0] }, add = (a, b, ra, rb, bone, m = 'glove', k = .006) => P.push({ ...limb(a, b, ra, rb, bone, m), k }), joint = (n, p) => { names.push(n); at[n] = p; };
+    add([0, 0, .035], [0, 0, 0], .024, .023, 'arm'); add([0, -.002, .3], [0, -.002, .03], .05, .034, 'arm', 'sleeve');
+    FINGERS.forEach(([k, len, r], i) => { add([k[0] * .55, k[1] - .002, -.012], [k[0], k[1] - .001, k[2] + .004], .0165, .0125, 'palm', 'glove', .012); let z = k[2]; len.forEach((l, j) => { joint('f' + i + j, [k[0], k[1], z]); add([k[0], k[1], z], [k[0], k[1], z - l], r * (1 - j * .06), r * (1 - (j + 1) * .06), 'f' + i + j, 'glove', .004); z -= l; }); });
+    const T = [[.018, -.006, -.02], [.043, -.012, -.05], [.055, -.014, -.078], [.061, -.015, -.103]]; for (let j = 0; j < 3; j++) { joint('t' + j, T[j]); add(T[j], T[j + 1], .0145 - j * .002, .0118 - j * .0012, 't' + j, 'glove', .008); }
+    const geo = mould(P, .0036, .006, tone, names, .0032), B = this.b = {}; names.forEach(n => { const b = B[n] = new THREE.Bone(), up = n[0] === 'f' && +n[2] ? 'f' + n[1] + (n[2] - 1) : n[0] === 't' && +n[1] ? 't' + (n[1] - 1) : n === 'palm' ? null : 'palm'; b.position.set(...at[n]); if (up) { b.position.sub(v3(...at[up])); B[up].add(b); } });
+    const m = this.mesh = new THREE.SkinnedMesh(geo, mat); m.add(B.palm); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(names.map(n => B[n]))); m.frustumCulled = false; this.root = m;
+  }
+  pose(p) { // p: where the wrist is, how the palm turns, how far each joint bends, and which way the forearm runs
+    const B = this.b, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...p.r, 'YXZ')); B.palm.position.set(...p.p); B.palm.quaternion.copy(q);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) B['f' + i + j].rotation.set(-p.f[j] - (p.g ? p.g[j] * i : 0), j ? 0 : (1.4 - i) * -.05 * (p.s ?? 0), 0);
+    for (let j = 0; j < 3; j++) B['t' + j].rotation.set(...p.t.slice(j * 3, j * 3 + 3)); B.arm.quaternion.copy(q.invert()).multiply(new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), v3(...p.a).normalize()));
+  }
+}
+// Hand shapes, in gun space. r is (x, y, z) in YXZ order: z = 90 degrees turns the palm to face right, thumb up.
+const HANDS = {
+  grip: { p: [-.036, -.087, .066], r: [-.1, -.06, 1.5], f: [.5, 1.35, .75], g: [.03, 0, 0], t: [0, 0, 0, 0, .1, 0, 0, .1, 0], a: [-.3, -.33, .8] },
+  hold: { p: [-.036, -.158, .078], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
+  slap: { p: [-.012, -.166, .09], r: [.12, -.1, 2.95], f: [.25, .35, .25], g: [.03, .03, 0], t: [0, -.3, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.65, .65], s: 1 },
+  belt: { p: [-.17, -.46, .12], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
+  open: { p: [-.075, -.12, .07], r: [.1, -.1, 1.5], f: [.25, .5, .3], g: [.03, .02, 0], t: [0, -.35, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.5, .8], s: 1 },
+  thumb: { p: [-.036, -.083, .064], r: [-.06, -.06, 1.5], f: [.42, 1.2, .7], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.3, -.33, .8] }
+};
+const MAG_AXIS = [0, -.984, .179], shift = (h, x, y, z) => ({ ...h, p: [h.p[0] + x, h.p[1] + y, h.p[2] + z] }), along = (h, k, x = 0) => shift(h, x, MAG_AXIS[1] * k, MAG_AXIS[2] * k);
+// A smooth curve through keys [time, value, hit]. It keeps moving through each key instead of stopping there; `hit` marks an impact: arrive fast, stop dead.
+function curve(t, K) {
+  const n = K.length - 1; if (t <= K[0][0]) return K[0][1]; if (t >= K[n][0]) return K[n][1]; let i = 1; while (t > K[i][0]) i++; const [t0, a] = K[i - 1], [t1, b, hit] = K[i], h = t1 - t0, u = (t - t0) / h, sec = (b - a) / h;
+  const slope = j => j <= 0 || j >= n || K[j][2] ? 0 : (K[j + 1][1] - K[j - 1][1]) / (K[j + 1][0] - K[j - 1][0]), lim = m => Math.sign(m) === Math.sign(sec) ? Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(sec)) : m * .35, m0 = lim(slope(i - 1)), m1 = hit ? sec * 1.8 : lim(slope(i)), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * b + (u3 - u2) * h * m1;
+}
+const SEAT = .84, SLAM = 1.17, RELOAD = { // seconds. The empty magazine drops, a fresh one is pushed home, and if the gun ran dry the thumb lets the slide go
+  time: { full: 1.38, empty: 1.55 }, cues: { full: [[.14, 'magout'], [SEAT - .05, 'magin']], empty: [[.14, 'magout'], [.6, 'magfall'], [SEAT - .05, 'magin'], [SLAM - .02, 'slide']] },
+  hand: { start: [[0, HANDS.grip], [.11, HANDS.open], [.3, HANDS.belt], [.38, shift(HANDS.belt, .02, .015, 0)], [.6, along(HANDS.hold, .1, -.018)], [.72, along(HANDS.hold, .052)], [.785, along(HANDS.slap, .064)], [SEAT, HANDS.slap, 1], [.89, along(HANDS.slap, .004)]], full: [[1.0, shift(HANDS.open, .012, 0, 0)], [1.16, HANDS.grip]], empty: [[.99, shift(HANDS.open, .012, 0, 0)], [1.11, HANDS.thumb], [SLAM, shift(HANDS.thumb, 0, -.003, 0), 1], [1.31, HANDS.grip]] },
+  // The gun itself: a small dip first, up into view, a flick to shed the magazine, down to meet the new one, knocked up by it, then back on aim and slightly past.
+  up: { start: [[0, 0], [.05, -.1], [.21, 1.07], [.36, .96], [.56, 1.02], [.76, .9], [SEAT, .88, 1], [.9, 1.16], [1.0, 1.02]], full: [[1.1, .8], [1.27, -.07], [1.38, 0]], empty: [[1.1, .86], [SLAM, .74], [1.24, .62], [1.44, -.07], [1.55, 0]] },
+  roll: { start: [[0, 0], [.07, .06], [.15, .5], [.25, 1.12], [.42, .94], [.62, 1.03], [.8, .97], [.89, 1.06], [1.02, .95]], full: [[1.14, .68], [1.3, -.05], [1.38, 0]], empty: [[1.12, .62], [1.2, .52], [1.46, -.05], [1.55, 0]] },
+  tip: { start: [[0, 0], [.06, -.12], [.2, .95], [.34, 1.06], [.6, .96], [.78, 1.04], [SEAT, .98, 1], [.9, 1.2], [1.02, 1]], full: [[1.12, .74], [1.28, -.09], [1.38, 0]], empty: [[1.1, .82], [SLAM, .72], [1.21, .5], [1.45, -.09], [1.55, 0]] },
+  knock: { start: [[0, 0], [.13, 0], [.17, -.35], [.26, 0], [SEAT - .01, 0], [SEAT + .035, 1], [.97, -.12], [1.04, 0]], full: [], empty: [[SLAM, 0], [SLAM + .03, -.8], [1.29, .1], [1.36, 0]] }
+};
+for (const k of ['hand', 'up', 'roll', 'tip', 'knock']) for (const m of ['full', 'empty']) RELOAD[k][m] = [...RELOAD[k].start, ...RELOAD[k][m]];
+const HAND_KEYS = {}; for (const m of ['full', 'empty']) { const K = RELOAD.hand[m], o = HAND_KEYS[m] = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = HANDS.grip[k].map((_, i) => K.map(([t, h, hit]) => [t, h[k][i], hit])); o.s = [K.map(([t, h, hit]) => [t, h.s || 0, hit])]; }
+const handAt = (q, mode) => { const o = {}, H = HAND_KEYS[mode]; for (const k in H) o[k] = H[k].map(K => curve(q, K)); o.s = o.s[0]; return o; };
+const gunAt = (q, mode) => q ? { up: curve(q, RELOAD.up[mode]), roll: curve(q, RELOAD.roll[mode]), tip: curve(q, RELOAD.tip[mode]), knock: curve(q, RELOAD.knock[mode]) } : { up: 0, roll: 0, tip: 0, knock: 0 };
+function poseReload(gun, q, mode, down) { // q: seconds since the reload began (0 = not reloading); down: which way is down, in gun space
+  const H = gun.left, mag = gun.mag, old = gun.old; if (!q) { if (gun.idle) return; gun.idle = true; H.pose(HANDS.grip); mag.position.set(0, 0, 0); mag.visible = true; old.visible = false; return; }
+  gun.idle = false; const h = handAt(q, mode), f = q - .14; H.pose(h); old.visible = f > 0 && f < .5; mag.visible = q <= .14 || q > .33;
+  if (old.visible) { const s = Math.min(.1, 1.1 * f + 4.9 * f * f), g = Math.max(0, f - .07); old.position.set(...MAG_AXIS).multiplyScalar(s).addScaledVector(down, 1.7 * g + 4.9 * g * g); old.position.x -= g * .25; old.rotation.set(g * 2.6, 0, g * 2.2); }
+  if (q <= .14 || q >= SEAT) mag.position.set(0, 0, 0); else if (q < .72) mag.position.set(...h.p.map((v, j) => v - HANDS.hold.p[j])); else { const k = q < .785 ? .052 : Math.max(0, Math.min(.052, h.p.reduce((s, v, j) => s + (v - HANDS.slap.p[j]) * MAG_AXIS[j], 0))); mag.position.set(...MAG_AXIS).multiplyScalar(k); }
 }
 function flashTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.translate(64, 64); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, l = 20 + Math.random() * 42; x.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},90,.16)`; x.beginPath(); x.moveTo(Math.cos(a + .25) * 7, Math.sin(a + .25) * 7); x.lineTo(Math.cos(a) * l, Math.sin(a) * l); x.lineTo(Math.cos(a - .25) * 7, Math.sin(a - .25) * 7); x.fill(); } const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, '#fff6dcff'); g.addColorStop(.25, '#ffc873aa'); g.addColorStop(1, '#ff8a3000'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 

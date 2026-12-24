@@ -12,6 +12,7 @@ What exists now is a test level, `blackout/index.html`: one dark flat, one pisto
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
+- `js/voices.js`: the recorded lines (AI-generated voices), stored as MP3
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
 `node blackout/test/flat.test.js` checks that every room and hiding place can be reached. Run it after moving walls or furniture.

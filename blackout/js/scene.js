@@ -19,7 +19,7 @@ class Kit { // collects shapes per material
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)); m.setPosition(x, y + h / 2, z);
     if (this.base) m.premultiply(this.base); this.add(mat, softBox(w, h, d, o.r ?? .006), m, o.tint, o.scale);
   }
-  rod(mat, x, y, z, r0, r1, h, o = {}) { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)); m.setPosition(x, y + h / 2, z); if (this.base) m.premultiply(this.base); this.add(mat, new THREE.CylinderGeometry(r1, r0, h, o.n || 14, 1, !!o.open), m, o.tint); }
+  rod(mat, x, y, z, r0, r1, h, o = {}) { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)); m.setPosition(x, y + h / 2, z); if (this.base) m.premultiply(this.base); const geo = new THREE.CylinderGeometry(r1, r0, h, o.n || 14, 1, !!o.open); if (o.open) { const inside = geo.clone(), q = inside.index.array, N = inside.attributes.normal.array; for (let i = 0; i < q.length; i += 3) [q[i], q[i + 1]] = [q[i + 1], q[i]]; for (let i = 0; i < N.length; i++) N[i] = -N[i]; this.add(mat, inside, m, o.tint); } this.add(mat, geo, m, o.tint); }
   place(x, z, ry = 0) { this.base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); }
   build() {
     const g = new THREE.Group(); for (const k in this.b) { const b = this.b[k], geo = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) geo.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); const m = new THREE.Mesh(geo, this.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); }
@@ -77,9 +77,11 @@ function buildScene(flat, mats) {
 
   // Doors are separate, because they move.
   for (const d of flat.doors) {
-    const k = new Kit(mats), L = d.b - d.a - .06, H = DOOR - .05, col = d.id === 'front' ? '#5b3a2a' : '#d9d2c0', mat = d.id === 'front' ? 'wood' : 'painted';
-    k.box(mat, L / 2, .01, 0, L, H, .04, { r: .004, tint: col });
-    for (const [y, h] of [[.18, .62], [.96, .92]]) for (const s of [-1, 1]) { k.box(mat, L / 2, y, s * .02, L - .24, h, .008, { r: .004, tint: col }); k.box(mat, L / 2, y + .05, s * .025, L - .34, h - .1, .008, { r: .004, tint: d.id === 'front' ? '#6d4634' : '#e6dfcd' }); }
+    const k = new Kit(mats), L = d.b - d.a - .06, H = DOOR - .05, front = d.id === 'front', mat = front ? 'oak' : 'painted', col = front ? '#a8917c' : '#d9d2c0', dim = front ? '#8c7866' : '#cdc5b2', W = .115;
+    // Joined like a real door: two uprights, three rails between them, and a raised panel set into each gap.
+    k.box(mat, L / 2, .01, 0, L - .02, H, .022, { r: 0, tint: dim }); for (const x of [W / 2, L - W / 2]) k.box(mat, x, .01, 0, W, H, .04, { r: .003, tint: col });
+    const rails = [[.01, .21], [.86, .15], [H + .01 - W, W]]; for (const [y, h] of rails) k.box(mat, L / 2, y + h / 2 - (L - 2 * W) / 2, 0, h, L - 2 * W + .002, .0396, { r: .003, tint: col, rz: Math.PI / 2 });
+    for (const i of [0, 1]) { const y0 = rails[i][0] + rails[i][1], y1 = rails[i + 1][0], w = L - 2 * W; for (const s of [-1, 1]) { k.box(mat, L / 2, y0 + .045, s * .0125, w - .09, y1 - y0 - .09, .011, { r: .005, tint: col }); for (const x of [W + .006, L - W - .006]) k.box(mat, x, y0, s * .0135, .014, y1 - y0, .009, { r: .004, tint: dim }); for (const y of [y0, y1 - .014]) k.box(mat, L / 2, y + .007 - w / 2, s * .0135, .014, w, .009, { r: .004, tint: dim, rz: Math.PI / 2 }); } }
     for (const s of [-1, 1]) { k.rod('metal', L - .06, .98, s * .045, .011, .011, .05, { rx: Math.PI / 2, tint: '#b59a5a' }); k.box('metal', L - .105, .97, s * .068, .12, .02, .016, { r: .007, tint: '#b59a5a' }); k.box('metal', L - .06, .9, s * .023, .035, .17, .006, { tint: '#a08a55' }); }
     d.mesh = k.build(); d.mesh.position.set(d.axis === 'x' ? d.at : (d.hinge === 'a' ? d.a + .03 : d.b - .03), 0, d.axis === 'x' ? (d.hinge === 'a' ? d.a + .03 : d.b - .03) : d.at);
     const dir = d.hinge === 'a' ? 1 : -1; d.shut = d.axis === 'x' ? -dir * Math.PI / 2 : dir > 0 ? 0 : Math.PI; d.turn = d.axis === 'x' ? dir * d.side * Math.PI / 2 : -dir * d.side * Math.PI / 2; root.add(d.mesh);
@@ -132,7 +134,7 @@ function furnish(K, f) {
 
 function dress(K) { // the small stuff that makes it lived in
   K.base = null;
-  for (const z of [1.6, 6.9]) { K.box('wood', -1.87, 0, z, .05, 2.04, .92, { tint: '#54382c', r: .006 }); for (const [y, h] of [[.18, .62], [.96, .9]]) K.box('wood', -1.84, y, z, .02, h, .64, { tint: '#64442f' }); for (const s of [-1, 1]) K.box('painted', -1.87, 0, z + s * .5, .07, 2.1, .08, { tint: '#8a8674' }); K.box('painted', -1.87, 2.04, z, .07, .08, 1.08, { tint: '#8a8674' }); K.box('metal', -1.82, .98, z + .36, .03, .02, .12, { tint: '#b59a5a' }); K.box('carpet', -1.5, 0, z, .42, .015, .7, { tint: '#8a6a4a', r: .003 }); }
+  for (const z of [1.6, 6.9]) { K.box('oak', -1.87, 0, z, .05, 2.04, .92, { tint: '#a08a74', r: .006 }); for (const [y, h] of [[.18, .62], [.96, .9]]) K.box('oak', -1.84, y, z, .02, h, .64, { tint: '#b09a84' }); for (const s of [-1, 1]) K.box('painted', -1.87, 0, z + s * .5, .07, 2.1, .08, { tint: '#8a8674' }); K.box('painted', -1.87, 2.04, z, .07, .08, 1.08, { tint: '#8a8674' }); K.box('metal', -1.82, .98, z + .36, .03, .02, .12, { tint: '#b59a5a' }); K.box('carpet', -1.5, 0, z, .42, .015, .7, { tint: '#8a6a4a', r: .003 }); }
   K.box('carpet', -.4, 0, 4.1, .42, .015, .74, { tint: '#6a4a38', r: .003 });
   K.box('metal', -1, 0, -1.36, 1.1, 2.1, .04, { tint: '#8a8e8c' }); K.box('metal', -1, 0, -1.335, .008, 2.06, .01, { tint: '#222' }); for (const s of [-1, 1]) K.box('metal', -1 + s * .6, 0, -1.35, .1, 2.2, .08, { tint: '#6a6e6c' }); K.box('metal', -1, 2.1, -1.35, 1.3, .12, .08, { tint: '#6a6e6c' });
   K.box('metal', -1, 0, 9.36, .95, 2.05, .04, { tint: '#8a3a30' }); K.box('metal', -1, .95, 9.33, .7, .05, .05, { tint: '#aaa' }); for (const s of [-1, 1]) K.box('metal', -1 + s * .52, 0, 9.36, .08, 2.12, .08, { tint: '#6a6e6c' });
@@ -141,7 +143,7 @@ function dress(K) { // the small stuff that makes it lived in
   coatRack(K, 3.36); // hall: coats, shoes and a mirror
   K.box('wood', 4.3, 1, 4.825, .02, .01, .01, {}); K.box('wood', 2.55, 1.15, 4.825, .5, .8, .02, { tint: '#8a6a44', r: .006 }); K.box('ceramic', 2.55, 1.19, 4.81, .42, .72, .008, { tint: '#8c9aa0', r: .002 });
   const art = (x, y, z, w, h, side, c1, c2) => { const X = side === 'x'; K.box('wood', x, y, z, X ? .025 : w, h, X ? w : .025, { tint: '#3a2c22' }); K.box('painted', x, y + .03, z, X ? .03 : w - .06, h - .06, X ? w - .06 : .03, { tint: c1, r: 0 }); K.box('painted', x, y + .03, z, X ? .032 : w - .06, h * .36, X ? w - .06 : .032, { tint: c2, r: 0 }); };
-  art(6.1, 1.3, 4.828, .5, .6, 'z', '#a8b0a4', '#5c6a5a'); art(8, 1.25, 4.828, .8, .55, 'z', '#c0a888', '#5a4238'); art(9.0, 1.3, 4.828, .35, .45, 'z', '#8a5a48', '#2f3c44'); art(4.672, 1.35, 6.45, .4, .5, 'x', '#b8b09c', '#74604c'); art(2.272, 1.3, 7.4, .9, .6, 'x', '#7c8c94', '#3c4a40'); art(.112, 1.4, 2, .4, .5, 'x', '#c0b490', '#8a4a36');
+  art(6.95, 1.3, 4.828, .5, .6, 'z', '#a8b0a4', '#5c6a5a'); art(8, 1.25, 4.828, .8, .55, 'z', '#c0a888', '#5a4238'); art(9.0, 1.3, 4.828, .35, .45, 'z', '#8a5a48', '#2f3c44'); art(4.672, 1.35, 6.45, .4, .5, 'x', '#b8b09c', '#74604c'); art(2.272, 1.3, 7.4, .9, .6, 'x', '#7c8c94', '#3c4a40'); art(.112, 1.4, 2, .4, .5, 'x', '#c0b490', '#8a4a36');
   for (const [x, z, X, w] of [[9.8, 1.55, 1, .9], [9.8, 3.25, 1, .9], [9.8, 6.7, 1, 1.1], [3.75, 8.42, 0, .7]]) { K.box('ceramic', x, .12, z, X ? .08 : w, .55, X ? w : .08, { tint: '#cfcabb', r: .02 }); for (let i = 0; i < w / .06 - 1; i++) K.box('ceramic', X ? x : x - w / 2 + .05 + i * .06, .14, X ? z - w / 2 + .05 + i * .06 : z, X ? .1 : .035, .51, X ? .035 : .1, { tint: '#d8d3c4', r: .012 }); }
 }
 

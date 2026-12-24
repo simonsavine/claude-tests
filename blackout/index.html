@@ -25,25 +25,26 @@ button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range]{width:120px;height:32px;accent-color:var(--ink)}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
-#goal{position:absolute;left:22px;top:18px;max-width:min(24em,60vw);font-size:17px;transition:opacity .8s}
+#time{position:absolute;left:22px;top:14px;font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+#goal{position:absolute;left:22px;top:50px;max-width:min(24em,60vw);font-size:17px;transition:opacity .8s}
 #ammo{position:absolute;right:26px;bottom:20px;text-align:right;line-height:1}#ammo b{font-size:44px;font-weight:600}#ammo span{font-size:22px;color:var(--dim)}#ammo i{display:block;font-style:normal;font-size:15px;color:var(--dim);margin-top:4px}
 #say{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);text-align:center;width:min(90vw,34em);font-size:19px}#say b{color:var(--dim);font-weight:600}
 #use{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:18px;white-space:nowrap}
 #cross{position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#f2efe6d0;box-shadow:0 0 2px #000}
 #from{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#from::after{content:"";position:absolute;left:-46px;top:-150px;width:92px;height:26px;border-top:7px solid var(--red);border-radius:50%}
 #pad{display:none}@media(pointer:coarse){#pad.on{display:block}#keys{display:none}}
-@media(pointer:coarse){#say{bottom:auto;top:84px;width:min(62vw,30em);font-size:17px}#ammo{bottom:auto;top:14px;right:82px}#goal{max-width:44vw}}
+@media(pointer:coarse){#say{bottom:auto;top:116px;width:min(62vw,30em);font-size:17px}#ammo{bottom:auto;top:14px;right:82px}#goal{max-width:44vw}}
+@media(pointer:coarse) and (orientation:portrait){#say{top:164px}}@media(pointer:coarse) and (max-width:430px){#bCrouch{left:26px!important;bottom:170px!important}}@media(pointer:coarse) and (max-width:350px){#bAim{right:100px!important;bottom:24px!important}#bUse{right:112px!important;bottom:164px!important}}
 #pad>*{position:fixed;border-radius:50%;background:#12181a90;border:1px solid #ece8dd40;display:grid;place-items:center;font-size:14px;font-weight:600;padding:0;min-height:0;color:var(--ink)}
 #stick{left:26px;bottom:34px;width:124px;height:124px}#stick i{width:50px;height:50px;border-radius:50%;background:#ece8dd70}
 #pad #bPause{right:18px;top:14px;width:46px;height:44px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:var(--ink)}
-@media(pointer:coarse) and (max-width:560px){#say{top:122px;width:84vw}#pad #bCrouch{left:59px!important;bottom:176px!important}}
 #look{inset:0 0 0 42%;border-radius:0!important;background:none!important;border:0!important}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
-  <div id="goal"></div><div id="say"></div><div id="use"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="from"></div>
+  <div id="time">0:00</div><div id="goal"></div><div id="say"></div><div id="use"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="from"></div>
   <div id="ammo"><b id="mag">15</b> <span id="spare">45</span><i id="torch">Torch on</i></div>
 </div>
 <div id="pad">
@@ -65,6 +66,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 <script src="js/clothes.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/people.js"></script>
+<script src="js/voices.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/gun.js"></script>
 <script src="js/minds.js"></script>

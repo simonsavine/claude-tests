@@ -49,7 +49,7 @@ const FURNITURE = [
   { k: 'meter', x: -.18, z: 6.4, w: .16, d: .7, h: .9, y: .9, kind: 'metal' }
 ];
 // Where people can be. The gunman walks between his posts; the neighbour hides at one spot.
-const POSTS = [{ room: 'living', x: 7, z: 4.3 }, { room: 'living', x: 9.1, z: 1.3 }, { room: 'living', x: 5.9, z: 1.4 }, { room: 'kitchen', x: 3, z: 1.3 }, { room: 'kitchen', x: 1.7, z: 1.6 }, { room: 'bedroom', x: 6.3, z: 6.4 }, { room: 'bedroom', x: 9.4, z: 6.2 }, { room: 'hall', x: 3.6, z: 4.1 }];
+const POSTS = [{ room: 'living', x: 7, z: 4.3 }, { room: 'living', x: 9.1, z: 1.3 }, { room: 'living', x: 5.9, z: 1.4 }, { room: 'kitchen', x: 3, z: 1.3 }, { room: 'kitchen', x: 1.7, z: 1.6 }, { room: 'bedroom', x: 6.3, z: 6.4 }, { room: 'bedroom', x: 9.4, z: 6.2 }, { room: 'study', x: 3.3, z: 6.1 }, { room: 'study', x: 3.4, z: 8 }, { room: 'bathroom', x: 1.05, z: 6.2 }, { room: 'hall', x: 3.6, z: 4.1 }];
 const HIDES = [{ room: 'bathroom', x: 1.1, z: 7.2, yaw: 0 }, { room: 'study', x: 3.75, z: 8.1, yaw: .2 }, { room: 'bedroom', x: 9.35, z: 7.7, yaw: .8 }, { room: 'bedroom', x: 6, z: 8.1, yaw: -.1 }, { room: 'kitchen', x: .5, z: 1.4, yaw: -1.9 }, { room: 'living', x: 9.35, z: 3.25, yaw: 1.2 }];
 const START = { x: -1, z: 8.4, yaw: 0 };
 
@@ -77,7 +77,7 @@ function makeFlat() {
   }
   for (const w of windows) solids.push(w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
   solids.push({ x0: -3, x1: 11, z0: -3, z1: 11, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3, z1: 11, y0: CEIL, y1: 3, kind: 'brick' });
-  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top }); }
+  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, thin: ['lamp', 'plant', 'chair'].includes(f.k) }); }
   for (const d of doors) { d.solid = { kind: 'wood', door: d, y0: 0, y1: DOOR }; solids.push(d.solid); placeDoor(d); }
   return { solids, pieces, doors, windows };
 }
@@ -106,9 +106,9 @@ function clear(flat, a, b) { // can a see b?
   return !ray(flat, a, d, l).some(h => h.s.kind !== 'glass');
 }
 
-function push(flat, p, r, height = 1.7) { // keep a circle out of walls and furniture
+function push(flat, p, r, height = 1.7, you = false) { // keep a circle out of walls and furniture
   for (let i = 0; i < 3; i++) for (const s of flat.solids) {
-    if (s.kind === 'floor' || (s.y0 > height && !s.low) || s.y1 < .2 || (s.door && s.door.open > .5)) continue;
+    if (s.kind === 'floor' || (s.y0 > height && !s.low) || s.y1 < .2 || (s.door && s.door.open > .5 && !(you && s.door.firm))) continue;
     const cx = Math.max(s.x0, Math.min(s.x1, p.x)), cz = Math.max(s.z0, Math.min(s.z1, p.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
     if (d >= r) continue;
     if (d > 1e-6) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
