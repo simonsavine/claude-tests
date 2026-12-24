@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".55" stop-color="#f39a4c"/><stop offset="1" stop-color="#b8602a"/></linearGradient>
+    <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0994c"/><stop offset="1" stop-color="#5a2f18"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#0b0f11"/>
+  <rect y="760" width="1024" height="264" fill="#14100e"/>
+  <polygon points="446,760 716,760 880,1024 300,1024" fill="url(#spill)"/>
+  <rect x="410" y="150" width="342" height="610" fill="#d8cdb8"/>
+  <rect x="446" y="186" width="270" height="574" fill="url(#lit)"/>
+  <path d="M581 268c28 0 47 21 47 49 0 18-7 32-18 42 41 10 62 34 65 76l9 138-28 4-10-92-4 72 8 203h-52l-14-176-6 0-14 176h-52l8-203-4-72-10 92-28-4 9-138c3-42 24-66 65-76-11-10-18-24-18-42 0-28 19-49 47-49z" fill="#0b0f11"/>
+  <polygon points="540,760 622,760 700,1024 462,1024" fill="#0b0f11" opacity=".78"/>
+  <polygon points="446,186 226,112 226,850 446,760" fill="#6b3a22"/>
+  <polygon points="410,232 262,186 262,470 410,480" fill="#532b18"/><polygon points="410,524 262,524 262,782 410,722" fill="#532b18"/>
+  <circle cx="245" cy="498" r="15" fill="#e6b566"/>
+</svg>

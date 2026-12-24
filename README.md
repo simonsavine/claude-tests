@@ -15,4 +15,8 @@ What exists now is a test level, `blackout/index.html`: one dark flat, one pisto
 - `js/voices.js`: the recorded lines (AI-generated voices), stored as MP3
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
+On a phone there are two thumb buttons, Fire and Crouch. The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. The touch code is in `js/main.js`, under "help for thumbs" and "Touch".
+
+`manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
+
 `node blackout/test/flat.test.js` checks that every room and hiding place can be reached. Run it after moving walls or furniture.

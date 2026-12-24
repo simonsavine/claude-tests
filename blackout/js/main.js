@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), V = v3, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => x * x * (3 - 2 * x), KEY = 'blackout-1';
   const SPEED = { walk: 2.5, aim: 1.35, crouch: 1.25, sprint: 4.3 }, MAG = 15, DAMAGE = { head: 120, chest: 38, leg: 19, arm: 16 }, THROUGH = { glass: .92, cloth: .7, plaster: .62, wood: .6 };
   const view = new View($('c')), cam = view.cam, flat = makeFlat(), nav = makeNav(flat); let gun, carbine, mats, looks, G = null, mode = 'load', last = 0, locked = false, quiet = 0, sens = 1;
-  const keys = new Set(), mouse = { fire: false, aim: false }, pad = { x: 0, z: 0, crouch: false };
+  const keys = new Set(), mouse = { fire: false, aim: false }, pad = { x: 0, z: 0, run: false, hold: false, sight: 0 }, touch = matchMedia('(pointer:coarse)').matches;
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; sens = s.sens || 1; Sound.vol = s.vol ?? .8; } catch {} $('sens').value = sens * 100; $('vol').value = Sound.vol * 100;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sens, vol: Sound.vol })); } catch {} };
 
@@ -47,13 +47,28 @@
     Sound.play('rifle', m.p.pos, !clear(flat, e, m.eye())); m.p.flinch = Math.max(m.p.flinch, .12); view.flash.position.copy(o).addScaledVector(d, .1); view.flash.intensity = 26; carbine.flash.visible = true; carbine.flash.rotation.z = Math.random() * 6; G.foeFlash = .045; view.puff(o, d.clone().multiplyScalar(1.2), '#3a3a3a', .1, .6, .35); view.shell(o.clone().addScaledVector(d, -.45), V(r.x * 1.8, 1.4, r.z * 1.8));
     const near = hitPlayer(o, d); bullet(o, d, 1, 'gunman'); if (near === null) Sound.play('whip', { x: e.x + r.x * .5, z: e.z + r.z * .5 }); G.neighbour.hear(m.p.pos, 99, 'shot');
   }
-  function wound(n, o) { const p = P(); if (G.over) return; p.hp -= n; p.hurt = 0; p.flash = 1; p.kickV += .9; p.pitch += .02 * Math.random(); p.yaw += (Math.random() - .5) * .05; Sound.play('hurt'); G.hitFrom = { x: o.x, z: o.z, t: 1.4 }; if (p.hp <= 0) { p.hp = 0; finish(false, 'You were killed', pick(matchMedia('(pointer:coarse)').matches ? ['He saw your torch first. You can switch it off with the Torch button.', 'He stops to reload after a few bursts. That is your chance.'] : ['He saw your torch first. You can switch it off with T.', 'Lean round the frame with Q and E instead of stepping through it.', 'He stops to reload after a few bursts. That is your chance.'])); } }
+  function wound(n, o) { const p = P(); if (G.over) return; p.hp -= n; p.hurt = 0; p.flash = 1; p.kickV += .9; p.pitch += .02 * Math.random(); p.yaw += (Math.random() - .5) * .05; Sound.play('hurt'); G.hitFrom = { x: o.x, z: o.z, t: 1.4 }; if (p.hp <= 0) { p.hp = 0; finish(false, 'You were killed', pick(matchMedia('(pointer:coarse)').matches ? ['He saw your torch first. Tap Torch at the top to switch it off.', 'He stops to reload after a few bursts. That is your chance.', 'Doors open quietly if you walk into them crouched.'] : ['He saw your torch first. You can switch it off with T.', 'Lean round the frame with Q and E instead of stepping through it.', 'He stops to reload after a few bursts. That is your chance.'])); } }
   function fire() {
     const p = P(); if (p.wait > 0 || p.reload || p.run > .3 || G.over) return; if (!p.mag) { Sound.play('dry'); p.wait = .25; if (p.spare) reload(); return; }
-    p.mag--; p.wait = .12; G.stats.shots++; const e = eye(), a = ease(p.ads), sp = (.03 * (1 - a) + .0022 + p.bloom * .02 + Math.hypot(p.vx, p.vz) * (.006 - a * .003)) * (p.crouch > .5 ? .8 : 1), g = () => Math.random() + Math.random() - 1, d = V(g() * sp, g() * sp, -1).normalize().applyQuaternion(cam.quaternion);
+    p.mag--; p.wait = .12; G.stats.shots++; const e = eye(), a = ease(p.ads), sp = (.03 * (1 - a) + .0022 + p.bloom * .02 + Math.hypot(p.vx, p.vz) * (.006 - a * .003)) * (p.crouch > .5 ? .8 : 1), g = () => Math.random() + Math.random() - 1, d = helped(V(g() * sp, g() * sp, -1).normalize().applyQuaternion(cam.quaternion), sp);
     Sound.play('pistol'); bullet(V(e.x, e.y, e.z), d, 1, 'player'); p.bloom = Math.min(1, p.bloom + .3); p.kickV += 2.5 - a * .5; p.backV += 1.1; p.rise += .0165 + Math.random() * .006; p.yaw += (Math.random() - .46) * .011; p.slide = 1; G.flash = .04; gun.flash.rotation.z = Math.random() * 6; gun.flash.scale.setScalar(.7 + Math.random() * .5);
     const mz = gun.g.localToWorld(V(0, .001, -.2)), ej = gun.g.localToWorld(V(.02, .012, -.06)), r = V(1, 0, 0).applyQuaternion(cam.quaternion); view.flash.position.copy(mz); view.flash.intensity = 20; view.puff(mz, d.clone().multiplyScalar(.9), '#2c2c2c', .06, .7, .3); view.shell(ej, r.multiplyScalar(1.3 + Math.random() * .5).add(V(0, 1.5 + Math.random() * .5, 0)));
     for (const m of [G.gunman, G.neighbour]) m.hear({ x: p.x, z: p.z }, 99, 'shot'); hud();
+  }
+  // ---- help for thumbs. None of it says who is who: slowing down works on both people, and only a shot already fired bends.
+  function nearest(m) { // where your aim passes closest to someone's body, if you can see them
+    if (m.dead) return null; const e = eye(), o = V(e.x, e.y, e.z), f = V(0, 0, -1).applyQuaternion(cam.quaternion), A = m.p.J.neck, B = m.p.J.pelvis; let best = null;
+    for (let i = 0; i <= 6; i++) { const at = A.clone().lerp(B, i / 6), d = at.clone().sub(o), l = d.length(), off = Math.acos(clamp(d.dot(f) / l, -1, 1)); if (!best || off < best.off) best = { off, l, at, dir: d.divideScalar(l) }; }
+    return clear(flat, e, best.at) ? best : null;
+  }
+  function helped(d, sp) {
+    if (!touch) return d; const n = nearest(G.gunman), e = eye(), o = V(e.x, e.y, e.z); if (!n || n.off > .035 + .16 / Math.max(1, n.l)) return d;
+    const g = () => (Math.random() + Math.random() - 1) * sp * .4, bent = n.dir.clone().add(V(g(), g(), g())).normalize(); return G.neighbour.p.hit(o, d) || G.neighbour.p.hit(o, bent) ? d : bent;
+  }
+  function handsFree(dt, wx, wz) { // doors open when you walk into them: gently if you are crouched
+    const p = P(); G.sticky = [G.gunman, G.neighbour].some(m => { const n = nearest(m); return n && n.off < .02 + .2 / Math.max(1, n.l); }); if (G.over || Math.hypot(wx, wz) < .3) { p.shove = 0; return; }
+    const d = flat.doors.find(d => { if (d.target || d.open > .02) return false; const q = d.solid, x = clamp(p.x, q.x0, q.x1) - p.x, z = clamp(p.z, q.z0, q.z1) - p.z, l = Math.hypot(x, z) || 1; return l < .32 && (x * wx + z * wz) / l > .35; });
+    p.shove = d ? (p.shove || 0) + dt : 0; if (p.shove > .1) { p.shove = 0; G.opened = true; openDoor(d, p, 0, p.crouch > .5); }
   }
   function reload() { const p = P(); if (p.reload || p.mag > MAG || !p.spare || (p.mag === MAG + 1)) return; if (p.mag === MAG && p.full) return; p.reload = .0001; p.empty = !p.mag; p.cues = 0; Sound.play('cloth'); }
   function use() {
@@ -69,12 +84,13 @@
   function step(dt) {
     const p = P(); G.t += dt; const dead = p.hp <= 0, on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
     let mx = pad.x + on('KeyD') - on('KeyA'), mz = pad.z + on('KeyW') - on('KeyS'); const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } if (G.over) mx = mz = 0;
-    const aim = mouse.aim && !p.reload && !G.over, run = on('ShiftLeft', 'ShiftRight') && mz > .5 && !aim && !p.low && !p.reload || (pad.z > .97 && !aim && !p.low), low = p.low || pad.crouch;
+    if (pad.hold) { pad.sight = .6; if (p.run < .3 && p.wait < -.09) mouse.fire = true; } else pad.sight -= dt; const aim = (mouse.aim || pad.sight > 0) && !p.reload && !G.over, run = (on('ShiftLeft', 'ShiftRight') || pad.run) && mz > .5 && !aim && !p.low && !p.reload, low = p.low;
     p.yaw += (on('ArrowLeft') - on('ArrowRight')) * dt * 2 * sens; p.crouch = clamp(p.crouch + (low ? dt : -dt) * 5, 0, 1); p.ads = clamp(p.ads + (aim ? dt : -dt) * 5.5, 0, 1); p.run = clamp(p.run + (run ? dt : -dt) * 6, 0, 1);
     let lean = on('KeyE') - on('KeyQ'); if (lean) { const e = eye(), q = { x: p.x + Math.cos(p.yaw) * lean * .5, y: e.y, z: p.z - Math.sin(p.yaw) * lean * .5 }; if (!clear(flat, { x: p.x, y: e.y, z: p.z }, q)) lean = 0; } p.lean += (lean - p.lean) * Math.min(1, dt * 9);
     const top = run ? SPEED.sprint : aim ? SPEED.aim : low ? SPEED.crouch : SPEED.walk, c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = 1 - Math.exp(-dt * 11); p.vx += ((mx * c - mz * s) * top - p.vx) * k; p.vz += ((-mx * s - mz * c) * top - p.vz) * k;
     for (const d of flat.doors) { const q = d.solid; if (d.open < 1 || d.target < 1) d.firm = false; else if (!d.firm && Math.hypot(p.x - clamp(p.x, q.x0, q.x1), p.z - clamp(p.z, q.z0, q.z1)) > .24) d.firm = true; } // an open door blocks you once you are clear of it
     p.x += p.vx * dt; p.z += p.vz * dt; push(flat, p, .24, 1.7, true); for (const m of [G.gunman, G.neighbour]) if (!m.dead) { const d = dist(p, m.p.pos); if (d < .5 && d > 0) { p.x += (p.x - m.p.pos.x) / d * (.5 - d); p.z += (p.z - m.p.pos.z) / d * (.5 - d); push(flat, p, .24, 1.7, true); } }
+    if (touch) handsFree(dt, mx * c - mz * s, -mx * s - mz * c);
     const sp = Math.hypot(p.vx, p.vz); p.bob += sp * dt; p.step += sp * dt; if (p.step > (run ? 1.05 : .78)) { p.step = 0; Sound.play('step'); const r = low ? 1.2 : run ? 8 : aim ? 2.6 : 3.8; G.gunman.hear({ x: p.x, z: p.z }, r, 'step'); }
     p.hurt += dt; if (p.hurt > 4.5 && !dead) p.hp = Math.min(100, p.hp + 22 * dt); if (dead) p.down = Math.min(1, p.down + dt * (1 + p.down * 4));
     p.wait -= dt; p.bloom = Math.max(0, p.bloom - dt * 2.6); if (mouse.fire) { mouse.fire = false; fire(); }
@@ -91,7 +107,7 @@
   const key = (t, K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * ease((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; };
   function look(dt) {
     const p = P(), e = eye(), a = ease(p.ads), sp = Math.hypot(p.vx, p.vz), b = p.bob * 4.1, amp = Math.min(1, sp / 2.5) * (1 - a * .75), steady = 1 - a * .6; const j = Math.min(p.rise, dt * .22 + p.rise * 10 * dt); p.rise -= j; p.pitch = clamp(p.pitch + j - (p.rise < .002 ? 0 : 0), -1.45, 1.45); p.settle = (p.settle || 0) + j; const back = Math.min(p.settle, p.settle * 5 * dt) * .65; if (p.wait < .02) { p.pitch -= back; p.settle -= back / .65; }
-    cam.position.set(e.x, e.y + Math.abs(Math.sin(b)) * .022 * amp, e.z); cam.rotation.set(p.pitch - p.down * .25, p.yaw, -p.lean * .16 + Math.cos(b) * .004 * amp + p.down * .9); const fov = 68 - a * 13 + p.run * 5; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } if (p.reload) { const c = gunAt(p.reload, p.empty ? 'empty' : 'full'); cam.rotation.x += c.knock * .006 - c.up * .012; cam.rotation.z += c.roll * .012; } cam.updateMatrixWorld();
+    cam.position.set(e.x, e.y + Math.abs(Math.sin(b)) * .022 * amp, e.z); cam.rotation.set(p.pitch - p.down * .25, p.yaw, -p.lean * .16 + Math.cos(b) * .004 * amp + p.down * .9); const wide = touch ? clamp(Math.atan(Math.tan(cam.aspect > 1 ? .8 : .47) / cam.aspect) * 2 * 57.3, 50, 88) : 68, fov = wide - a * wide * .19 + p.run * 5; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } if (p.reload) { const c = gunAt(p.reload, p.empty ? 'empty' : 'full'); cam.rotation.x += c.knock * .006 - c.up * .012; cam.rotation.z += c.roll * .012; } cam.updateMatrixWorld();
     const f = V(0, 0, -1).applyQuaternion(cam.quaternion), ahead = ray(flat, e, f, 12).find(h => h.s.kind !== 'glass'), gap = ahead ? ahead.t : 12; p.wall += ((gap < .62 ? (.62 - gap) / .4 : 0) - p.wall) * Math.min(1, dt * 10);
     const q = p.reload, spr = (x, v, k, d) => { v += (-x * k - v * d) * dt; return [x + v * dt, v]; };[p.kick, p.kickV] = spr(p.kick, p.kickV, 520, 30);[p.back, p.backV] = spr(p.back, p.backV, 900, 42); p.sx += (clamp(G.dx || 0, -.05, .05) - p.sx) * Math.min(1, dt * 12); p.sy += (clamp(G.dy || 0, -.05, .05) - p.sy) * Math.min(1, dt * 12); G.dx = G.dy = 0;
     const kind = p.empty ? 'empty' : 'full', m_ = gunAt(q, kind), lift = m_.up, jolt = m_.knock, br = Math.sin(G.t * 1.5) * .0012 * steady, g = gun.g, run = ease(p.run), w = clamp(p.wall, 0, 1);
@@ -114,7 +130,7 @@
   }
   const phone = new THREE.Group();
   function paintHud(dt) {
-    const p = P(), u = G.over ? null : target(); $('use').textContent = u ? `${matchMedia('(pointer:coarse)').matches ? 'Use' : 'F'}   ${u.text}` : ''; const s = G.says[0], h = $('say'), want = s ? `${s.who}: ${s.text}` : ''; if (h.dataset.v !== want) { h.dataset.v = want; h.textContent = ''; if (s) { const b = document.createElement('b'); b.textContent = `${s.who}: `; h.append(b, s.text); } }
+    const p = P(), u = G.over ? null : target(); if (touch) { const go = !!u?.rescue; if ($('bAct').hidden === go) $('bAct').hidden = !go; const tip = u?.door && !u.door.target && !G.opened ? 'Walk into the door to open it' : ''; if ($('use').textContent !== tip) $('use').textContent = tip; const c = p.low ? 'Stand' : 'Crouch'; if ($('bCrouch').textContent !== c) { $('bCrouch').textContent = c; $('bCrouch').classList.toggle('on', !!p.low); } const l = p.torch ? 'Torch on' : 'Torch off'; if ($('bTorch').textContent !== l) $('bTorch').textContent = l; } else $('use').textContent = u ? `F   ${u.text}` : ''; const s = G.says[0], h = $('say'), want = s ? `${s.who}: ${s.text}` : ''; if (h.dataset.v !== want) { h.dataset.v = want; h.textContent = ''; if (s) { const b = document.createElement('b'); b.textContent = `${s.who}: `; h.append(b, s.text); } }
     const now = clock(); if ($('time').textContent !== now) $('time').textContent = now; if (G.t > 9) $('goal').style.opacity = .35;
     const gap = 7 + (Math.hypot(p.vx, p.vz) * 3.4 + p.bloom * 16 + 7) * (p.crouch > .5 ? .8 : 1), c = $('cross'); c.style.opacity = clamp(1 - p.ads * 2.5 - p.run * 3 - (p.reload ? 1 : 0), 0, 1); [...c.children].forEach((e, i) => { const v = i < 2; e.style.cssText = v ? `width:2px;height:9px;left:-1px;top:${i ? gap : -gap - 9}px` : `height:2px;width:9px;top:-1px;left:${i > 2 ? gap : -gap - 9}px`; });
     const H = G.hitFrom; if (H && (H.t -= dt) > 0) { $('from').style.opacity = Math.min(1, H.t); $('from').style.transform = `rotate(${-wrap(yawTo(p, H) - p.yaw)}rad)`; } else $('from').style.opacity = 0; $('torch').textContent = p.torch ? 'Torch on' : 'Torch off';
@@ -122,10 +138,10 @@
   const hud = () => { $('mag').textContent = P().mag; $('mag').style.color = P().mag < 4 ? 'var(--red)' : ''; $('spare').textContent = P().spare; };
 
   // ---- menus and input
-  function show(title, text, go, stats) { $('title').textContent = title; $('text').textContent = text; $('play').textContent = go; $('stats').hidden = !stats; $('stats').innerHTML = (stats || []).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('panel').hidden = false; $('hud').hidden = true; $('pad').classList.remove('on'); keys.clear(); mouse.aim = mouse.fire = false; pad.x = pad.z = 0; $('play').focus({ preventScroll: true }); }
+  function show(title, text, go, stats) { $('title').textContent = title; $('text').textContent = text; $('play').textContent = go; $('stats').hidden = !stats; $('stats').innerHTML = (stats || []).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('panel').hidden = false; $('hud').hidden = true; $('pad').classList.remove('on'); keys.clear(); mouse.aim = mouse.fire = false; lifts.forEach(f => f()); $('play').focus({ preventScroll: true }); }
   const clock = () => { const t = Math.floor(G.end ? G.end.at : G.t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }; // stops the moment the run is decided
   function report() { mode = 'end'; document.exitPointerLock?.(); const s = G.stats; show(G.end.title, G.end.text, 'Run it again', [[clock(), 'time'], [s.shots, 'shots fired'], [s.shots ? `${Math.round(s.hits / s.shots * 100)}%` : 'none', 'on target']]); }
-  function lock() { if (matchMedia('(pointer:coarse)').matches) return; try { const q = $('c').requestPointerLock?.(); q?.catch?.(() => {}); } catch {} }
+  function lock() { if (touch) return; try { const q = $('c').requestPointerLock?.(); q?.catch?.(() => {}); } catch {} }
   function play() { if (mode === 'load') return; Sound.start(); if (mode !== 'pause') { begin(); const g = G; setTimeout(() => { Sound.play('radio'); Sound.ready?.then(() => { if (G === g && !G.over && G.t < 4 && !Sound.said.Gunman) Sound.speak('Radio', 'radio_start'); }); }, 300); } mode = 'play'; quiet = performance.now() + 250; $('panel').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); document.activeElement?.blur(); lock(); }
   function pause() { if (mode !== 'play' || G.over) return; mode = 'pause'; Sound.rest(); document.exitPointerLock?.(); show('Paused', 'Take a breath. He will still be there.', 'Resume'); }
   $('play').onclick = play; $('sens').oninput = e => { sens = e.target.value / 100; save(); }; $('vol').oninput = e => { Sound.setVol(e.target.value / 100); save(); };
@@ -140,10 +156,24 @@
     if (e.code === 'KeyR') reload(); if (e.code === 'KeyF') use(); if (e.code === 'KeyT') torch(); if (e.code === 'KeyC') P().low = !P().low; if (e.code.startsWith('Shift')) P().low = false;
   }); addEventListener('keyup', e => keys.delete(e.code));
   const torch = () => { P().torch = !P().torch; Sound.play('click'); };
-  const tap = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') f(e); }); const stick = e => { const r = $('stick').getBoundingClientRect(), x = clamp((e.clientX - r.left - 62) / 46, -1, 1), y = clamp((e.clientY - r.top - 62) / 46, -1, 1); pad.x = x; pad.z = -y; $('stick').firstElementChild.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
-  tap('stick', e => { $('stick').setPointerCapture(e.pointerId); stick(e); }); $('stick').onpointermove = e => e.buttons && stick(e); $('stick').onpointerup = $('stick').onpointercancel = () => { pad.x = pad.z = 0; $('stick').firstElementChild.style.transform = ''; };
-  const drag = id => { let on = null, ox = 0, oy = 0; /* each control follows its own finger */ tap(id, e => { on = e.pointerId; ox = e.clientX; oy = e.clientY; $(id).setPointerCapture(on); if (id === 'bFire') mouse.fire = true; }); $(id).addEventListener('pointermove', e => { if (e.pointerId !== on || mode !== 'play') return; turn(e.clientX - ox, e.clientY - oy, .0056); ox = e.clientX; oy = e.clientY; }); }; drag('look'); drag('bFire');
-  tap('bAim', () => { mouse.aim = !mouse.aim; }); tap('bReload', reload); tap('bUse', use); tap('bCrouch', () => { P().low = !P().low; }); tap('bTorch', torch); tap('bPause', pause);
+  // Touch. Each control follows its own finger, and lets go cleanly if the game pauses.
+  const lifts = [], finger = (id, { down, move, up }) => {
+    const el = $(id); let on = null, x = 0, y = 0; const end = e => { if (on === null || e && e.pointerId !== on) return; on = null; el.classList.remove('down'); up?.(); };
+    el.addEventListener('pointerdown', e => { if (mode !== 'play' || on !== null) return; e.preventDefault(); on = e.pointerId; x = e.clientX; y = e.clientY; try { el.setPointerCapture(on); } catch {} el.classList.add('down'); down?.(e); });
+    el.addEventListener('pointermove', e => { if (e.pointerId !== on || mode !== 'play') return; move?.(e.clientX - x, e.clientY - y, e); x = e.clientX; y = e.clientY; });
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, end); lifts.push(() => end());
+  };
+  const swipe = (dx, dy) => turn(dx, dy, .0046 * (1 + Math.min(.9, Math.hypot(dx, dy) / 36)) * (G.sticky ? .55 : 1)); // quick flicks turn further, and your aim slows as it crosses someone
+  let sx = 0, sy = 0; finger('move', { // the stick starts wherever your thumb lands
+    down: e => { sx = e.clientX; sy = e.clientY; $('pad').classList.add('moved'); const k = $('stick'); k.style.left = `${sx}px`; k.style.top = `${sy}px`; k.hidden = false; },
+    move: (_, __, e) => { const dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy), k = l < 6 ? 0 : Math.min(1, l / 46) / l; pad.x = dx * k; pad.z = -dy * k; pad.run = -dy > 74 && Math.abs(dx) < -dy; const c = Math.min(1, 44 / (l || 1)); $('stick').firstElementChild.style.transform = `translate(${dx * c}px,${dy * c}px)`; $('stick').classList.toggle('run', pad.run); },
+    up: () => { pad.x = pad.z = 0; pad.run = false; const k = $('stick'); k.hidden = true; k.classList.remove('run'); k.firstElementChild.style.transform = ''; }
+  });
+  finger('look', { down: () => $('pad').classList.add('looked'), move: swipe });
+  finger('bFire', { down: () => { mouse.fire = true; pad.run = false; P().run = Math.min(P().run, .25); pad.hold = true; }, move: swipe, up: () => { pad.hold = false; } });
+  finger('bCrouch', { down: () => { P().low = !P().low; }, move: swipe });
+  finger('ammo', { down: () => { if (touch) reload(); } }); finger('bAct', { down: use }); finger('bTorch', { down: () => torch() }); finger('bPause', { down: pause });
+  for (const k of ['touchstart', 'touchmove']) $('pad').addEventListener(k, e => e.preventDefault(), { passive: false }); for (const k of ['gesturestart', 'dblclick']) document.addEventListener(k, e => e.preventDefault()); // no zooming or magnifier mid-fight
 
   // ---- loading, then the frame loop
   let slow = 0, frames = 0;
@@ -161,7 +191,13 @@
     const base = { gloveColor: '#1f1f1e', shoeColor: '#26221f', soleColor: '#0e0e0e' }; looks = {
       gunman: [{ ...base, mask: true, vest: true, bulk: 1.08, topColor: '#3f454b', legsColor: '#4d493e', skinColor: '#b98a6c', vestColor: '#2e3129', pouchColor: '#373a30', maskColor: '#202123' }, { ...base, hood: true, hair: 1, bulk: 1.08, topColor: '#34383c', legsColor: '#2f3a4c', skinColor: '#a87a5c', hairColor: '#1c1512', stubble: .3 }, { ...base, hood: true, mask: true, bulk: 1.05, topColor: '#454a3a', legsColor: '#33373c', skinColor: '#c79a7c', eyeColor: '#55663f', maskColor: '#2a2422' }],
       neighbour: [{ hood: true, hair: 1, bulk: 1.05, topColor: '#7c6a4a', stripeColor: '#3a3430', legsColor: '#33415a', skinColor: '#c49a7a', hairColor: '#2a1e18', stubble: .16, shoeColor: '#8a8a86', soleColor: '#ccc' }, { hair: 2, bulk: .96, topColor: '#8fa3a8', stripeColor: '#8c3a34', legsColor: '#3c3a44', skinColor: '#8a5c42', hairColor: '#15100e', shoeColor: '#6a5a4c', soleColor: '#aaa' }, { hair: 1, bulk: 1.1, topColor: '#3f6a78', stripeColor: '#c9c2ae', legsColor: '#54493c', skinColor: '#d0a88c', hairColor: '#8a857c', eyeColor: '#5a6a70', stubble: .1, shoeColor: '#5a4030', soleColor: '#222' }] };
-    begin(); mode = 'title'; view.draw(true); $('play').disabled = false; $('play').textContent = 'Go in'; requestAnimationFrame(frame_); if (matchMedia('(pointer:coarse)').matches) $('text').textContent += ' Drag to look. Push the stick all the way up to sprint.';
+    begin(); mode = 'title'; view.draw(true); $('play').disabled = false; $('play').textContent = 'Go in'; requestAnimationFrame(frame_);
+  }
+  // On its own web address the game installs to the home screen and then runs offline. Inside another page this does nothing.
+  if (self === top && 'serviceWorker' in navigator && /^http/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {}); const own = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone, tip = $('install'); let ask = null;
+    if (!own && touch && /iPhone|iPad|Macintosh/.test(navigator.userAgent)) { tip.textContent = 'To install it as an app, tap Share, then Add to Home Screen.'; tip.hidden = false; }
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; tip.innerHTML = '<button>Install as an app</button>'; tip.hidden = false; tip.firstElementChild.onclick = () => { ask.prompt(); tip.hidden = true; }; });
   }
   load(); window.blackout = { get G() { return G; }, get mode() { return mode; }, view, flat, begin, step, look, fire, keys, mouse, use, get gun() { return gun; }, get carbine() { return carbine; } }; // for tests
 }

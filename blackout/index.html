@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Blackout: flat 12</title>
-<meta name="claude:search" content="A first-person shooter playable in the browser, set in one dark flat during a city power cut. The player opens the front door with a torch and pistol, has to find and stop one gunman, and must not shoot the neighbour hiding inside. Realistic night lighting, aiming down sights, leaning, reloading, and positions that change every run. Keyboard and mouse or touch. Also: FPS, tactical shooter, room clearing, military shooter test level.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="A first-person shooter playable in the browser, set in one dark flat during a city power cut. The player opens the front door with a torch and pistol, has to find and stop one gunman, and must not shoot the neighbour hiding inside. Realistic night lighting, aiming down sights, leaning, reloading, and positions that change every run. Keyboard and mouse, or two thumbs on a phone. Also: FPS, tactical shooter, room clearing, military shooter test level.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Blackout">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#ece8dd;--dim:#a9aca6;--red:#d8452f}
@@ -16,8 +18,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px max(7vw,22px);background:linear-gradient(90deg,#060809f0,#060809b8 42%,#06080900 88%);overflow:auto}
 h1{margin:0;font-weight:700;font-size:clamp(38px,7vw,52px);line-height:1.05}
 #panel p{margin:0;max-width:30em}
+#install{color:var(--dim);font-size:16px}
 #stats{display:flex;gap:28px;flex-wrap:wrap}#stats b{display:block;font-size:30px;line-height:1.1}#stats span{color:var(--dim);font-size:15px}
-#keys{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;max-width:30em;margin:0;font-size:16px}#keys dt{color:var(--dim)}#keys dd{margin:0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;max-width:30em;margin:0;font-size:16px}.keys dt{color:var(--dim)}.keys dd{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 button{font:inherit;font-weight:600;color:var(--ink);background:#1c2224;border:0;border-radius:3px;min-height:46px;padding:8px 22px;cursor:pointer}
 button.main{background:var(--ink);color:#0a0c0d;font-size:20px;font-weight:700}
@@ -32,13 +35,30 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #use{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:18px;white-space:nowrap}
 #cross{position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#f2efe6d0;box-shadow:0 0 2px #000}
 #from{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#from::after{content:"";position:absolute;left:-46px;top:-150px;width:92px;height:26px;border-top:7px solid var(--red);border-radius:50%}
-#pad{display:none}@media(pointer:coarse){#pad.on{display:block}#keys{display:none}}
-@media(pointer:coarse){#say{bottom:auto;top:116px;width:min(62vw,30em);font-size:17px}#ammo{bottom:auto;top:14px;right:82px}#goal{max-width:44vw}}
-@media(pointer:coarse) and (orientation:portrait){#say{top:164px}}@media(pointer:coarse) and (max-width:430px){#bCrouch{left:26px!important;bottom:170px!important}}@media(pointer:coarse) and (max-width:350px){#bAim{right:100px!important;bottom:24px!important}#bUse{right:112px!important;bottom:164px!important}}
-#pad>*{position:fixed;border-radius:50%;background:#12181a90;border:1px solid #ece8dd40;display:grid;place-items:center;font-size:14px;font-weight:600;padding:0;min-height:0;color:var(--ink)}
-#stick{left:26px;bottom:34px;width:124px;height:124px}#stick i{width:50px;height:50px;border-radius:50%;background:#ece8dd70}
-#pad #bPause{right:18px;top:14px;width:46px;height:44px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:var(--ink)}
-#look{inset:0 0 0 42%;border-radius:0!important;background:none!important;border:0!important}
+.keys.thumbs{display:none}
+#pad{display:none;touch-action:none}
+@media(pointer:coarse){
+#pad.on{display:block}#keys{display:none}.keys.thumbs{display:grid}
+#pad{--b:calc(18px + env(safe-area-inset-bottom));--r:calc(16px + env(safe-area-inset-right));--l:calc(20px + env(safe-area-inset-left));--t:calc(12px + env(safe-area-inset-top));--w:clamp(136px,19vw,176px)}
+#hud{z-index:1;--b:calc(18px + env(safe-area-inset-bottom));--r:calc(16px + env(safe-area-inset-right));--l:calc(20px + env(safe-area-inset-left));--t:calc(12px + env(safe-area-inset-top));--w:clamp(136px,19vw,176px)}
+#move{inset:0 54% 0 0}#look{inset:0 0 0 46%}
+#pad button{border:1px solid #ece8dd3d;background:#12181aa8;color:var(--ink);font-size:18px;padding:0;min-height:0}
+#pad button.down,#pad button.on{background:var(--ink);color:#0a0c0d}
+#pad #bFire{right:var(--r);bottom:var(--b);width:var(--w);height:112px;font-size:26px;font-weight:700;background:#ece8dd2e;border-color:#ece8dd80}
+#pad #bCrouch{right:var(--r);bottom:calc(var(--b) + 120px);width:var(--w);height:56px}
+#pad #bPause{right:var(--r);top:var(--t);width:46px;height:44px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:currentColor}
+#pad #bTorch{right:calc(var(--r) + 54px);top:var(--t);width:88px;height:44px;font-size:16px}
+#pad #bAct{left:50%;bottom:calc(var(--b) + 24%);transform:translateX(-50%);height:56px;padding:0 26px;font-size:20px;background:var(--ink);color:#0a0c0d}
+#stick{width:104px;height:104px;margin:-52px 0 0 -52px;border:1px solid #ece8dd45;border-radius:3px;pointer-events:none}#stick i{position:absolute;left:34px;top:34px;width:34px;height:34px;border-radius:3px;background:#ece8ddb0}#stick.run i{background:#fff}
+.hint{color:#ece8ddb8;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .4s}#hMove{left:calc(var(--l) + 8px);bottom:calc(var(--b) + 40px)}#hLook{right:calc(var(--r) + var(--w) + 24px);bottom:calc(var(--b) + 128px)}.moved #hMove,.looked #hLook{opacity:0}
+#time{left:var(--l);top:var(--t)}#goal{left:var(--l);top:calc(var(--t) + 36px);max-width:40vw}
+#ammo{right:var(--r);bottom:calc(var(--b) + 184px);width:var(--w);height:46px;display:flex;align-items:baseline;justify-content:center;gap:8px;z-index:3;pointer-events:auto;touch-action:none}#ammo b{font-size:36px}#ammo span{font-size:19px}#ammo #torch{display:none}
+#say{bottom:var(--b);width:min(40vw,24em);font-size:17px}
+#panel{padding:max(18px,env(safe-area-inset-top)) max(7vw,22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(7vw,22px,env(safe-area-inset-left));justify-content:safe center;touch-action:pan-y}
+}
+@media(pointer:coarse) and (orientation:portrait){#say{bottom:auto;top:calc(var(--t) + 128px);width:86vw}#hLook{right:var(--r);bottom:calc(var(--b) + 250px)}#goal{max-width:46vw}#pad #bAct{bottom:calc(var(--b) + 250px)}}
+@media(pointer:coarse) and (max-height:430px){#panel{gap:9px}#panel h1{font-size:34px}.keys.thumbs{font-size:15px;line-height:1.35;max-width:40em}}
+#pad>*{position:fixed}#move,#look{touch-action:none}
 </style>
 </head>
 <body>
@@ -48,17 +68,18 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
   <div id="ammo"><b id="mag">15</b> <span id="spare">45</span><i id="torch">Torch on</i></div>
 </div>
 <div id="pad">
-  <div id="look"></div><div id="stick"><i></i></div>
-  <button id="bFire" style="right:28px;bottom:96px;width:84px;height:84px">Fire</button><button id="bAim" style="right:124px;bottom:44px;width:66px;height:66px">Aim</button>
-  <button id="bReload" style="right:36px;bottom:192px;width:58px;height:58px">Reload</button><button id="bUse" style="right:128px;bottom:126px;width:58px;height:58px">Use</button>
-  <button id="bCrouch" style="left:164px;bottom:34px;width:58px;height:58px">Crouch</button><button id="bTorch" style="right:112px;bottom:200px;width:54px;height:54px">Torch</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="move"></div><div id="look"></div><div id="stick" hidden><i></i></div><span id="hMove" class="hint">Move here</span><span id="hLook" class="hint">Look here</span>
+  <button id="bFire">Fire</button><button id="bCrouch">Crouch</button><button id="bAct" hidden>Get them out</button>
+  <button id="bTorch">Torch on</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
 </div>
 <div id="panel">
   <h1 id="title">Blackout: flat 12</h1>
   <p id="text">The power is out across the district. There is one gunman in flat 12, and your neighbour is hiding in there with him. Find them both. Look before you shoot.</p>
   <div id="stats" hidden></div>
-  <dl id="keys"><dt>Move, look</dt><dd>W A S D and mouse</dd><dt>Fire, aim</dt><dd>Left and right mouse button</dd><dt>Reload, torch, use</dt><dd>R, T, F</dd><dt>Lean</dt><dd>Q and E</dd><dt>Crouch, sprint</dt><dd>C, Shift</dd></dl>
-  <div class="row"><button id="play" class="main" disabled>Loading</button><label for="sens">Look speed <input id="sens" type="range" min="20" max="250" value="100"></label><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="80"></label></div>
+  <dl id="keys" class="keys"><dt>Move, look</dt><dd>W A S D and mouse</dd><dt>Fire, aim</dt><dd>Left and right mouse button</dd><dt>Reload, torch, use</dt><dd>R, T, F</dd><dt>Lean</dt><dd>Q and E</dd><dt>Crouch, sprint</dt><dd>C, Shift</dd></dl>
+  <dl class="thumbs keys"><dt>Left thumb</dt><dd>Move. Push further to run</dd><dt>Right thumb</dt><dd>Look around</dd><dt>Fire</dt><dd>Tap to shoot, hold to aim and keep shooting</dd><dt>Doors</dt><dd>Walk into them. Crouch to open them quietly</dd><dt>Reload</dt><dd>Tap your ammo count</dd></dl>
+  <div class="row"><button id="play" class="main" disabled>Loading</button><label for="sens">Look speed <input id="sens" type="range" min="20" max="250" value="100"></label><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="80"></label><claude-share></claude-share></div>
+  <p id="install" hidden></p>
 </div>
 <script src="vendor/three.min.js"></script>
 <script src="js/flat.js"></script>
