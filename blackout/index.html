@@ -11,11 +11,11 @@
 <style>
 :root{color-scheme:dark;--ink:#ece8dd;--dim:#a9aca6;--red:#d8452f}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:var(--H,100%)}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:#07090a;color:var(--ink);font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas{position:fixed;inset:0;width:100%;height:var(--H,100%);display:block}
 [hidden]{display:none!important}
-#panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px max(7vw,22px);background:linear-gradient(90deg,#060809f0,#060809b8 42%,#06080900 88%);overflow:auto}
+#panel{position:fixed;inset:0 0 auto;height:var(--H,100%);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px max(7vw,22px);background:linear-gradient(90deg,#060809f0,#060809b8 42%,#06080900 88%);overflow:auto}
 h1{margin:0;font-weight:700;font-size:clamp(38px,7vw,52px);line-height:1.05}
 #panel p{margin:0;max-width:30em}
 #install{color:var(--dim);font-size:16px}
@@ -27,7 +27,7 @@ button.main{background:var(--ink);color:#0a0c0d;font-size:20px;font-weight:700}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range]{width:120px;height:32px;accent-color:var(--ink)}
-#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
+#hud{position:fixed;inset:0 0 auto;height:var(--H,100%);pointer-events:none;text-shadow:0 1px 3px #000}
 #time{position:absolute;left:22px;top:14px;font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
 #goal{position:absolute;left:22px;top:50px;max-width:min(24em,60vw);font-size:17px;transition:opacity .8s}
 #ammo{position:absolute;right:26px;bottom:20px;text-align:right;line-height:1}#ammo b{font-size:44px;font-weight:600}#ammo span{font-size:22px;color:var(--dim)}#ammo i{display:block;font-style:normal;font-size:15px;color:var(--dim);margin-top:4px}
@@ -36,7 +36,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #cross{position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#f2efe6d0;box-shadow:0 0 2px #000}
 #from{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#from::after{content:"";position:absolute;left:-46px;top:-150px;width:92px;height:26px;border-top:7px solid var(--red);border-radius:50%}
 .keys.thumbs{display:none}
-#pad{display:none;touch-action:none}
+#pad{display:none;position:fixed;inset:0 0 auto;height:var(--H,100%);touch-action:none}
 @media(pointer:coarse){
 #pad.on{display:block}#keys{display:none}.keys.thumbs{display:grid}
 #pad{--b:calc(18px + env(safe-area-inset-bottom));--r:calc(16px + env(safe-area-inset-right));--l:calc(20px + env(safe-area-inset-left));--t:calc(12px + env(safe-area-inset-top));--w:clamp(136px,19vw,176px)}
@@ -58,8 +58,15 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 }
 @media(pointer:coarse) and (orientation:portrait){#say{bottom:auto;top:calc(var(--t) + 128px);width:86vw}#hLook{right:var(--r);bottom:calc(var(--b) + 250px)}#goal{max-width:46vw}#pad #bAct{bottom:calc(var(--b) + 250px)}}
 @media(pointer:coarse) and (max-height:430px){#panel{gap:9px}#panel h1{font-size:34px}.keys.thumbs{font-size:15px;line-height:1.35;max-width:40em}}
-#pad>*{position:fixed}#move,#look{touch-action:none}
+#pad>*{position:absolute}#move,#look{touch-action:none}
 </style>
+<script>
+// As a home-screen app, an iPhone reports the page shorter than the screen by the height of the status bar. Use the real height.
+if (navigator.standalone) {
+  const fit = () => { const a = screen.width, b = screen.height, H = matchMedia('(orientation:portrait)').matches ? Math.max(a, b) : Math.min(a, b), gap = H - innerHeight; document.documentElement.style.setProperty('--H', gap > 0 && gap < 100 ? H + 'px' : '100%'); };
+  fit(); for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, () => { fit(); setTimeout(fit, 120); setTimeout(fit, 500); });
+}
+</script>
 </head>
 <body>
 <canvas id="c" aria-label="Game view"></canvas>
