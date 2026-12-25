@@ -15,7 +15,7 @@ What exists now is a test level, `blackout/index.html`: one dark flat, one pisto
 - `js/voices.js`: the recorded lines (AI-generated voices), stored as MP3
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
-On a phone there are three thumb buttons, Fire, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. The touch code is in `js/main.js`, under "help for thumbs" and "Touch".
+On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. The touch code is in `js/main.js`, under "help for thumbs" and "Touch".
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 

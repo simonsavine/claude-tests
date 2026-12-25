@@ -45,6 +45,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #pad button{border:1px solid #ece8dd3d;background:#12181aa8;color:var(--ink);font-size:18px;padding:0;min-height:0}
 #pad button.down,#pad button.on{background:var(--ink);color:#0a0c0d}
 #pad #bFire{right:var(--r);bottom:var(--b);width:var(--w);height:112px;font-size:26px;font-weight:700;background:#ece8dd2e;border-color:#ece8dd80}
+#pad #bAim{right:calc(var(--r) + var(--w) + 8px);bottom:var(--b);width:72px;height:112px;font-size:20px}
 #pad #bCrouch{right:var(--r);bottom:calc(var(--b) + 120px);width:var(--w);height:56px}
 #pad #bPause{right:var(--r);top:var(--t);width:46px;height:44px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:currentColor}
 #pad #bTorch{right:calc(var(--r) + 54px);top:var(--t);width:88px;height:44px;font-size:16px}
@@ -53,10 +54,10 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 .hint{color:#ece8ddb8;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .4s}#hMove{left:calc(var(--l) + 8px);bottom:calc(var(--b) + 40px)}#hLook{right:calc(var(--r) + var(--w) + 24px);bottom:calc(var(--b) + 128px)}.moved #hMove,.looked #hLook{opacity:0}
 #time{left:var(--l);top:var(--t)}#goal{left:var(--l);top:calc(var(--t) + 36px);max-width:40vw}
 #ammo{right:var(--r);bottom:calc(var(--b) + 184px);width:var(--w);height:56px;display:flex;align-items:center;justify-content:center;gap:7px;z-index:3;pointer-events:auto;touch-action:none;border:1px solid #ece8dd3d;border-radius:3px;background:#12181aa8}#ammo b{font-size:28px}#ammo span{font-size:16px}#ammo #torch{display:none}#ammo em{display:block;font-style:normal;font-weight:600;font-size:18px;margin-left:4px}#ammo.idle em{opacity:.45}#ammo.down,#ammo.busy{background:var(--ink);color:#0a0c0d;text-shadow:none}#ammo.down span,#ammo.busy span{color:inherit}
-#say{bottom:var(--b);width:min(40vw,24em);font-size:17px}
+#say{left:43%;bottom:var(--b);width:min(36vw,24em);font-size:17px}
 #panel{padding:max(18px,env(safe-area-inset-top)) max(7vw,22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(7vw,22px,env(safe-area-inset-left));justify-content:safe center;touch-action:pan-y}
 }
-@media(pointer:coarse) and (orientation:portrait){#say{bottom:auto;top:calc(var(--t) + 128px);width:86vw}#hLook{right:var(--r);bottom:calc(var(--b) + 250px)}#goal{max-width:46vw}#pad #bAct{bottom:calc(var(--b) + 250px)}}
+@media(pointer:coarse) and (orientation:portrait){#say{left:50%;bottom:auto;top:calc(var(--t) + 128px);width:86vw}#hLook{right:var(--r);bottom:calc(var(--b) + 250px)}#goal{max-width:46vw}#pad #bAct{bottom:calc(var(--b) + 250px)}}
 @media(pointer:coarse) and (max-height:430px){#panel{gap:9px}#panel h1{font-size:34px}.keys.thumbs{font-size:15px;line-height:1.35;max-width:40em}}
 #pad>*{position:absolute}#move,#look{touch-action:none}
 </style>
@@ -73,7 +74,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 </div>
 <div id="pad">
   <div id="move"></div><div id="look"></div><div id="stick" hidden><i></i></div><span id="hMove" class="hint">Move here</span><span id="hLook" class="hint">Look here</span>
-  <button id="bFire">Fire</button><button id="bCrouch">Crouch</button><button id="bAct" hidden>Get them out</button>
+  <button id="bAim" aria-pressed="false">Aim</button><button id="bFire">Fire</button><button id="bCrouch">Crouch</button><button id="bAct" hidden>Get them out</button>
   <button id="bTorch">Torch on</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
 </div>
 <div id="panel">
@@ -81,10 +82,10 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
   <p id="text">The power is out across the district. There is one gunman in flat 12, and your neighbour is hiding in there with him. Find them both. Look before you shoot.</p>
   <div id="stats" hidden></div>
   <dl id="keys" class="keys"><dt>Move, look</dt><dd>W A S D and mouse</dd><dt>Fire, aim</dt><dd>Left and right mouse button</dd><dt>Reload, torch, use</dt><dd>R, T, F</dd><dt>Lean</dt><dd>Q and E</dd><dt>Crouch, sprint</dt><dd>C, Shift</dd></dl>
-  <dl class="thumbs keys"><dt>Left thumb</dt><dd>Move. Push further to run</dd><dt>Right thumb</dt><dd>Look around</dd><dt>Fire</dt><dd>Tap to shoot, hold to aim and keep shooting</dd><dt>Doors</dt><dd>Walk into them. Crouch to open them quietly</dd><dt>Reload</dt><dd>Tap Reload, next to your ammo count</dd></dl>
+  <dl class="thumbs keys"><dt>Left thumb</dt><dd>Move. Push further to run</dd><dt>Right thumb</dt><dd>Look around</dd><dt>Fire</dt><dd>Tap to shoot, hold to aim and keep shooting</dd><dt>Aim</dt><dd>Tap to raise or lower the sights, or hold</dd><dt>Doors</dt><dd>Walk into them. Crouch to open them quietly</dd><dt>Reload</dt><dd>Tap Reload, next to your ammo count</dd></dl>
   <div class="row"><button id="play" class="main" disabled>Loading</button><button id="again" hidden>Restart</button><button id="menu" hidden>Main menu</button><label for="sens">Look speed <input id="sens" type="range" min="20" max="250" value="100"></label><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="80"></label><claude-share></claude-share></div>
   <p id="install" hidden></p>
-  <small id="ver">Version 5</small>
+  <small id="ver">Version 6</small>
 </div>
 <script src="vendor/three.min.js"></script>
 <script src="js/flat.js"></script>
