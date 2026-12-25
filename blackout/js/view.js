@@ -3,10 +3,11 @@ class View {
   constructor(canvas) {
     const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = false; R.info.autoReset = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(68, 1, .02, 90); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam); this.scale = Math.min(devicePixelRatio || 1, 1.5); this.lens();
-    addEventListener('resize', () => this.size()); this.size(); canvas.addEventListener('webglcontextrestored', () => { if (this.moon) this.moon.shadow.needsUpdate = this.bulk.shadow.needsUpdate = true; });
+    this.size(); canvas.addEventListener('webglcontextrestored', () => { if (this.moon) this.moon.shadow.needsUpdate = this.bulk.shadow.needsUpdate = true; });
   }
   size() {
-    const w = innerWidth, h = innerHeight, k = this.scale; this.r.setPixelRatio(1); this.r.setSize(Math.max(2, w * k | 0), Math.max(2, h * k | 0), false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const W = this.r.domElement.width, H = this.r.domElement.height;
+    const c = this.r.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight, k = this.scale; // the canvas's own size: phones report the old window size while they rotate
+    this.r.setPixelRatio(1); this.r.setSize(Math.max(2, w * k | 0), Math.max(2, h * k | 0), false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const W = this.r.domElement.width, H = this.r.domElement.height;
     for (const t of [this.rt, this.b1, this.b2]) t?.dispose(); const o = { type: THREE.HalfFloatType }; this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: 4 }); this.b1 = new THREE.WebGLRenderTarget(W >> 2, H >> 2, o); this.b2 = new THREE.WebGLRenderTarget(W >> 2, H >> 2, o);
   }
   lens() { // bloom, film tone, grain, vignette, and what being hurt does to your sight

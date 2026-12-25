@@ -145,7 +145,7 @@
   function play() { if (mode === 'load') return; Sound.start(); if (mode !== 'pause') { begin(); const g = G; setTimeout(() => { Sound.play('radio'); Sound.ready?.then(() => { if (G === g && !G.over && G.t < 4 && !Sound.said.Gunman) Sound.speak('Radio', 'radio_start'); }); }, 300); } mode = 'play'; quiet = performance.now() + 250; $('panel').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); document.activeElement?.blur(); lock(); }
   function pause() { if (mode !== 'play' || G.over) return; mode = 'pause'; Sound.rest(); document.exitPointerLock?.(); show('Paused', 'Take a breath. He will still be there.', 'Resume'); }
   $('play').onclick = play; $('sens').oninput = e => { sens = e.target.value / 100; save(); }; $('vol').oninput = e => { Sound.setVol(e.target.value / 100); save(); };
-  document.addEventListener('pointerlockchange', () => { const now = document.pointerLockElement === $('c'); if (locked && !now && mode === 'play') pause(); locked = now; if (now) asked = noLock = false; quiet = performance.now() + 80; }); addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.rest(); } else if (mode !== 'pause') Sound.wake(); }); addEventListener('resize', () => { if (mode === 'pause') view.draw(true); });
+  document.addEventListener('pointerlockchange', () => { const now = document.pointerLockElement === $('c'); if (locked && !now && mode === 'play') pause(); locked = now; if (now) asked = noLock = false; quiet = performance.now() + 80; }); addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.rest(); } else if (mode !== 'pause') Sound.wake(); });
   const turn = (dx, dy, k) => { const p = P(), z = k * sens * (1 - ease(p.ads) * .35); if (p.hp <= 0) return; p.yaw -= dx * z; p.pitch = clamp(p.pitch - dy * z, -1.45, 1.45); G.dx = (G.dx || 0) + dx * z; G.dy = (G.dy || 0) + dy * z; };
   addEventListener('mousemove', e => { if (performance.now() < quiet) return; if (mode === 'play' && Math.abs(e.movementX) < 400) turn(e.movementX, e.movementY, .0021); });
   let touched = false, noLock = false, asked = false; document.addEventListener('pointerlockerror', () => { if (asked) noLock = true; asked = false; }); $('c').addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; });
@@ -177,6 +177,11 @@
 
   // ---- loading, then the frame loop
   let slow = 0, frames = 0;
+  // Turning the phone: refit the picture once the canvas has really changed, let go of every thumb, and don't mistake the hitch for a slow phone.
+  let tall = innerHeight > innerWidth; new ResizeObserver(() => {
+    const c = $('c'), now = c.clientHeight > c.clientWidth; if (!c.clientWidth || !c.clientHeight) return; view.size(); slow = frames = 0;
+    if (now !== tall) { tall = now; if (touch) { for (const f of lifts) f(); scrollTo(0, 0); } } if (G && mode !== 'load') { look(0); view.draw(true); }
+  }).observe($('c'));
   function frame_(now) {
     requestAnimationFrame(frame_); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05); if (!G) return;
     if (mode === 'play') { step(dt); paintHud(dt); } else if (mode === 'title') { G.t += dt; const p = P(); p.x = -.95; p.z = 6.9; p.yaw = Math.sin(G.t * .3) * .05 - .12; p.pitch = Math.sin(G.t * .4) * .015 - .03; G.gunman.p.pose(dt); G.neighbour.p.pose(dt); } else if (mode === 'pause') return;
