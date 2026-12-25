@@ -1,9 +1,10 @@
 // Keeps a copy of the game on the device. Online you always get the newest version; offline you get the saved one.
-const STORE = 'blackout', FILES = ['./', 'manifest.json', 'vendor/three.min.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', ...['flat', 'textures', 'clothes', 'scene', 'people', 'voices', 'audio', 'gun', 'minds', 'view', 'main'].map(f => `js/${f}.js`)];
-addEventListener('install', e => e.waitUntil(caches.open(STORE).then(c => c.addAll(FILES)).then(() => skipWaiting())));
-addEventListener('activate', e => e.waitUntil(clients.claim()));
+const STORE = 'blackout-5', // raise this number, and the one in index.html, with every release: it is how installed copies notice
+   FILES = ['./', 'manifest.json', 'vendor/three.min.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', ...['flat', 'textures', 'clothes', 'scene', 'people', 'voices', 'audio', 'gun', 'minds', 'view', 'main'].map(f => `js/${f}.js`)];
+addEventListener('install', e => e.waitUntil(caches.open(STORE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
+addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== STORE).map(k => caches.delete(k)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(STORE).then(c => c.put(e.request, copy)).catch(() => {}); } return r; })
+  e.respondWith(fetch(e.request, new URL(e.request.url).origin === location.origin ? { cache: 'no-cache' } : {}).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(STORE).then(c => c.put(e.request, copy)).catch(() => {}); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });

@@ -2,7 +2,7 @@
 {
   const $ = id => document.getElementById(id), V = v3, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => x * x * (3 - 2 * x), KEY = 'blackout-1';
   const SPEED = { walk: 2.5, aim: 1.35, crouch: 1.25, sprint: 4.3 }, MAG = 15, DAMAGE = { head: 120, chest: 38, leg: 19, arm: 16 }, THROUGH = { glass: .92, cloth: .7, plaster: .62, wood: .6 };
-  const view = new View($('c')), cam = view.cam, flat = makeFlat(), nav = makeNav(flat); let gun, carbine, mats, looks, G = null, mode = 'load', last = 0, locked = false, quiet = 0, sens = 1;
+  const view = new View($('c')), cam = view.cam, flat = makeFlat(), nav = makeNav(flat); let gun, carbine, mats, looks, G = null, mode = 'load', fresh = false, last = 0, locked = false, quiet = 0, sens = 1;
   const keys = new Set(), mouse = { fire: false, aim: false }, pad = { x: 0, z: 0, run: false, hold: false, sight: 0 }, touch = matchMedia('(pointer:coarse)').matches;
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; sens = s.sens || 1; Sound.vol = s.vol ?? .8; } catch {} $('sens').value = sens * 100; $('vol').value = Sound.vol * 100;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sens, vol: Sound.vol })); } catch {} };
@@ -130,7 +130,7 @@
   }
   const phone = new THREE.Group();
   function paintHud(dt) {
-    const p = P(), u = G.over ? null : target(); if (touch) { const go = !!u?.rescue; if ($('bAct').hidden === go) $('bAct').hidden = !go; const tip = u?.door && !u.door.target && !G.opened ? 'Walk into the door to open it' : ''; if ($('use').textContent !== tip) $('use').textContent = tip; const c = p.low ? 'Stand' : 'Crouch'; if ($('bCrouch').textContent !== c) { $('bCrouch').textContent = c; $('bCrouch').classList.toggle('on', !!p.low); } const l = p.torch ? 'Torch on' : 'Torch off'; if ($('bTorch').textContent !== l) $('bTorch').textContent = l; } else $('use').textContent = u ? `F   ${u.text}` : ''; const s = G.says[0], h = $('say'), want = s ? `${s.who}: ${s.text}` : ''; if (h.dataset.v !== want) { h.dataset.v = want; h.textContent = ''; if (s) { const b = document.createElement('b'); b.textContent = `${s.who}: `; h.append(b, s.text); } }
+    const p = P(), u = G.over ? null : target(); if (touch) { const go = !!u?.rescue; if ($('bAct').hidden === go) $('bAct').hidden = !go; const tip = u?.door && !u.door.target && !G.opened ? 'Walk into the door to open it' : ''; if ($('use').textContent !== tip) $('use').textContent = tip; const c = p.low ? 'Stand' : 'Crouch'; if ($('bCrouch').textContent !== c) { $('bCrouch').textContent = c; $('bCrouch').classList.toggle('on', !!p.low); } const l = p.torch ? 'Torch on' : 'Torch off'; if ($('bTorch').textContent !== l) $('bTorch').textContent = l; $('ammo').classList.toggle('busy', !!p.reload); $('ammo').classList.toggle('idle', !p.reload && (!p.spare || p.mag >= MAG)); } else $('use').textContent = u ? `F   ${u.text}` : ''; const s = G.says[0], h = $('say'), want = s ? `${s.who}: ${s.text}` : ''; if (h.dataset.v !== want) { h.dataset.v = want; h.textContent = ''; if (s) { const b = document.createElement('b'); b.textContent = `${s.who}: `; h.append(b, s.text); } }
     const now = clock(); if ($('time').textContent !== now) $('time').textContent = now; if (G.t > 9) $('goal').style.opacity = .35;
     const gap = 7 + (Math.hypot(p.vx, p.vz) * 3.4 + p.bloom * 16 + 7) * (p.crouch > .5 ? .8 : 1), c = $('cross'); c.style.opacity = clamp(1 - p.ads * 2.5 - p.run * 3 - (p.reload ? 1 : 0), 0, 1); [...c.children].forEach((e, i) => { const v = i < 2; e.style.cssText = v ? `width:2px;height:9px;left:-1px;top:${i ? gap : -gap - 9}px` : `height:2px;width:9px;top:-1px;left:${i > 2 ? gap : -gap - 9}px`; });
     const H = G.hitFrom; if (H && (H.t -= dt) > 0) { $('from').style.opacity = Math.min(1, H.t); $('from').style.transform = `rotate(${-wrap(yawTo(p, H) - p.yaw)}rad)`; } else $('from').style.opacity = 0; $('torch').textContent = p.torch ? 'Torch on' : 'Torch off';
@@ -138,12 +138,15 @@
   const hud = () => { $('mag').textContent = P().mag; $('mag').style.color = P().mag < 4 ? 'var(--red)' : ''; $('spare').textContent = P().spare; };
 
   // ---- menus and input
-  function show(title, text, go, stats) { $('title').textContent = title; $('text').textContent = text; $('play').textContent = go; $('stats').hidden = !stats; $('stats').innerHTML = (stats || []).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('panel').hidden = false; $('hud').hidden = true; $('pad').classList.remove('on'); keys.clear(); mouse.aim = mouse.fire = false; lifts.forEach(f => f()); $('play').focus({ preventScroll: true }); }
+  function show(title, text, go, stats) { $('title').textContent = title; $('text').textContent = text; $('play').textContent = go; $('stats').hidden = !stats; $('stats').innerHTML = (stats || []).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('again').hidden = mode !== 'pause'; $('menu').hidden = mode === 'title'; $('panel').hidden = false; $('hud').hidden = true; $('pad').classList.remove('on'); keys.clear(); mouse.aim = mouse.fire = false; lifts.forEach(f => f()); $('play').focus({ preventScroll: true }); }
   const clock = () => { const t = Math.floor(G.end ? G.end.at : G.t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }; // stops the moment the run is decided
   function report() { mode = 'end'; document.exitPointerLock?.(); const s = G.stats; show(G.end.title, G.end.text, 'Run it again', [[clock(), 'time'], [s.shots, 'shots fired'], [s.shots ? `${Math.round(s.hits / s.shots * 100)}%` : 'none', 'on target']]); }
   function lock() { if (touch) return; try { const q = $('c').requestPointerLock?.(); q?.catch?.(() => {}); } catch {} }
   function play() { if (mode === 'load') return; Sound.start(); if (mode !== 'pause') { begin(); const g = G; setTimeout(() => { Sound.play('radio'); Sound.ready?.then(() => { if (G === g && !G.over && G.t < 4 && !Sound.said.Gunman) Sound.speak('Radio', 'radio_start'); }); }, 300); } mode = 'play'; quiet = performance.now() + 250; $('panel').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); document.activeElement?.blur(); lock(); }
   function pause() { if (mode !== 'play' || G.over) return; mode = 'pause'; Sound.rest(); document.exitPointerLock?.(); show('Paused', 'Take a breath. He will still be there.', 'Resume'); }
+  const NAME = $('title').textContent, STORY = $('text').textContent;
+  $('again').onclick = () => { Sound.hush(); mode = 'title'; play(); };
+  $('menu').onclick = () => { Sound.hush(); begin(); mode = 'title'; show(NAME, STORY, 'Go in'); if (fresh) location.reload(); };
   $('play').onclick = play; $('sens').oninput = e => { sens = e.target.value / 100; save(); }; $('vol').oninput = e => { Sound.setVol(e.target.value / 100); save(); };
   document.addEventListener('pointerlockchange', () => { const now = document.pointerLockElement === $('c'); if (locked && !now && mode === 'play') pause(); locked = now; if (now) asked = noLock = false; quiet = performance.now() + 80; }); addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.rest(); } else if (mode !== 'pause') Sound.wake(); });
   const turn = (dx, dy, k) => { const p = P(), z = k * sens * (1 - ease(p.ads) * .35); if (p.hp <= 0) return; p.yaw -= dx * z; p.pitch = clamp(p.pitch - dy * z, -1.45, 1.45); G.dx = (G.dx || 0) + dx * z; G.dy = (G.dy || 0) + dy * z; };
@@ -200,7 +203,9 @@
   }
   // On its own web address the game installs to the home screen and then runs offline. Inside another page this does nothing.
   if (self === top && 'serviceWorker' in navigator && /^http/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {}); const own = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone, tip = $('install'); let ask = null;
+    navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+    let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } if (mode !== 'title' && mode !== 'load') fresh = true; else location.reload(); }); // a new version arrived: take it now, or at the next menu
+    const own = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone, tip = $('install'); let ask = null;
     if (!own && touch && /iPhone|iPad|Macintosh/.test(navigator.userAgent)) { tip.textContent = 'To install it as an app, tap Share, then Add to Home Screen.'; tip.hidden = false; }
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; tip.innerHTML = '<button>Install as an app</button>'; tip.hidden = false; tip.firstElementChild.onclick = () => { ask.prompt(); tip.hidden = true; }; });
   }
