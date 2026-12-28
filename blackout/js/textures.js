@@ -54,6 +54,7 @@ const PAINTERS = { // walls are one storey tall per tile, so v also means height
     const [m, r, , y] = tiles(u, v, 18, .025); return [mul(mixc([112, 108, 98], y === 12 ? [44, 88, 92] : [184, 200, 194], m), (.86 + r * .12 + n * .08) * grime(u, v)), m, m ? .34 + n * .22 : .9];
   }),
   study: () => paint(1024, CEIL, .01, (u, v) => { const n = fbm(u, v, 10), k = noise(u * 160, v * 160, 160); return [mul([142, 150, 124], (.86 + n * .22) * grime(u, v)), .4 + k * .25, .86]; }),
+  bricks: () => paint(512, 1.3, .02, (u, v) => { const Y = v * 18, row = Math.floor(Y), X = u * 6 + row % 2 * .5, col = Math.floor(X), fx = X - col, fy = Y - row, e = Math.min(Math.min(fx, 1 - fx) * 3, Math.min(fy, 1 - fy)), m = step01(.07, .16, e + noise(u * 60, v * 60, 60) * .05), r = hash(col % 6, row), n = fbm(u, v, 12); return [mixc([150, 142, 128], mul(mixc([150, 78, 56], [112, 58, 46], r), .75 + n * .45), m), m * (.6 + n * .3), .9]; }),
   ceiling: () => paint(512, 2.6, .012, (u, v) => { const n = fbm(u, v, 6), k = noise(u * 90, v * 90, 90), stain = step01(.62, .7, fbm(u + .5, v + .1, 3)); return [mul(mixc([176, 172, 162], [138, 118, 88], stain * .5), .9 + n * .15), .4 + k * .4, .95]; }),
   parquet: () => paint(1024, 1.44, .008, (u, v) => {
     const row = Math.floor(v * 12), x = u * 2 + hash(row, 3) * 2, id = hash(Math.floor(x) % 2, row + 11), fy = v * 12 - row, fx = x - Math.floor(x), gap = Math.min(step01(0, .05, fy), step01(1, .95, fy), step01(0, .005, fx), step01(1, .995, fx));

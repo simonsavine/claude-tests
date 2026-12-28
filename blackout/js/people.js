@@ -229,16 +229,18 @@ class Person {
     rod('head', 'neck'); rod('head', 'shR', true); rod('head', 'shL', true); for (const q of ['R', 'L']) { rod('sh' + q, 'el' + q); rod('el' + q, 'wr' + q); rod('wr' + q, 'ha' + q); rod('hip' + q, 'kn' + q); rod('kn' + q, 'an' + q); rod('an' + q, 'to' + q); for (const [a, b, l] of [['hip', 'an', .42], ['sh', 'wr', .22], ['kn', 'to', .4], ['kn', 'neck', .42]]) rods.push({ a: pts[a + q] || pts[a], b: pts[b + q] || pts[b], l, min: true }); }
     rods.push({ a: pts.knR, b: pts.knL, l: .14, min: true }, { a: pts.anR, b: pts.anL, l: .12, min: true }); this.limp = { pts: Object.values(pts), rods, flat, t: 0, acc: 0 };
   }
+  lower(h) { this.pos.y -= h; for (const k in this.J) if (this.J[k]?.isVector3 && k !== 'face' && !k.startsWith('palm')) this.J[k].y -= h; if (this.gunAt) this.gunAt.y -= h; if (this.limp) for (const q of this.limp.pts) q.o.y -= h; this.apply(); } // everyone on the stairs moves down together when the floors change over
   vel() { return v3(this.move.x, 0, this.move.z).applyAxisAngle(v3(0, 1, 0), this.yaw).multiplyScalar(1 / 90); }
   fall(dt) {
     const L = this.limp; L.t += dt; if (L.t > 6) return; L.acc += Math.min(dt, .05);
-    const S = L.flat.solids.filter(s => s.kind !== 'glass' && !(s.y0 > 2) && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
+    const low = ground(this.J.neck.x, this.J.neck.z, this.J.neck.y), S = (this.J.neck.z > WELL.z0 - .7 ? [...L.flat.solids, ...SHAFT.solids] : L.flat.solids).filter(s => s.kind !== 'glass' && s.kind !== 'floor' && (s.kind !== 'step' || s.ghost) && !('off' in s) && !(s.y0 > low + 2) && s.y1 > low && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
     while (L.acc > 1 / 90) {
       L.acc -= 1 / 90; for (const q of L.pts) { const v = q.p.clone().sub(q.o).multiplyScalar(.988); q.o.copy(q.p); q.p.add(v); q.p.y -= 9.8 / 8100; }
       for (let i = 0; i < 10; i++) {
         for (const r of L.rods) { const d = r.b.p.clone().sub(r.a.p), l = d.length() || 1e-4; if (r.min && l > r.l) continue; d.multiplyScalar((l - r.l) / l * .5); r.a.p.add(d); r.b.p.sub(d); }
+        for (const q of L.pts) { const { p, r } = q, g = ground(p.x, p.z, p.y, true) + r; if (p.y < g) { p.y = g; if (!i) { q.o.x += (p.x - q.o.x) * .35; q.o.z += (p.z - q.o.z) * .35; } } }
         for (const q of L.pts) for (const s of S) {
-          const { p, r } = q; if (s.kind === 'floor') { if (p.y < r) { p.y = r; if (!i) { q.o.x += (p.x - q.o.x) * .35; q.o.z += (p.z - q.o.z) * .35; } } continue; }
+          const { p, r } = q;
           if (p.x < s.x0 - r || p.x > s.x1 + r || p.y < s.y0 - r || p.y > s.y1 + r || p.z < s.z0 - r || p.z > s.z1 + r) continue;
           const o = [[p.x - s.x0 + r, 'x', -1], [s.x1 + r - p.x, 'x', 1], [p.z - s.z0 + r, 'z', -1], [s.z1 + r - p.z, 'z', 1]]; if (s.y1 < 1.3) o.push([s.y1 + r - p.y, 'y', 1]); o.sort((a, b) => a[0] - b[0]); p[o[0][1]] += o[0][0] * o[0][2]; if (!i) q.o.lerp(p, .2);
         }

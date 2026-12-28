@@ -1,7 +1,7 @@
 {
-  "name": "Blackout: flat 12",
+  "name": "Blackout",
   "short_name": "Blackout",
-  "description": "A first-person shooter set in one dark flat during a power cut.",
+  "description": "A first-person shooter set in a city apartment block during a power cut.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

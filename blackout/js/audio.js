@@ -86,6 +86,9 @@ const Sound = {
     if (name === 'click') { o = this.from(null, .05); H(o, 'bandpass', 4200, 3600, .012, .3, 0, 4); }
     if (name === 'cloth') { o = this.from(null, .05); H(o, 'bandpass', 900, 1500, .16, .05); }
     if (name === 'latch') { o = this.from(at, .35, wall); H(o, 'bandpass', 1900, 1300, .04, .7, 0, 3); T(o, 'triangle', 420, 260, .06, .2, .01); }
+    if (name === 'breaker') { o = this.from(at, .5, wall); H(o, 'bandpass', 1300, 700, .05, .9, 0, 2); T(o, 'square', 150, 70, .07, .16, .005); T(o, 'sine', 58, 40, .5, .2, .03); }
+    if (name === 'gate') { o = this.from(at, .5, wall); for (let i = 0; i < 16; i++) H(o, 'bandpass', 2400 + Math.random() * 2200, 1500, .03, .3 * (1 - i / 22), i * .05 + Math.random() * .02, 9); T(o, 'triangle', 310, 190, .18, .22, .84); H(o, 'bandpass', 900, 500, .12, .8, .84, 3); }
+    if (name === 'keys') { o = this.from(at, .3, wall); for (let i = 0; i < 7; i++) T(o, 'triangle', 3100 + Math.random() * 2600, 2800, .06, .05, i * .045 + Math.random() * .02); }
     if (name === 'creak') { o = this.from(at, .35, wall); for (let i = 0; i < 9; i++) T(o, 'sawtooth', 190 + i * 14 + Math.random() * 60, 180 + i * 16, .05, .035, .06 + i * .045 + Math.random() * .02); H(o, 'lowpass', 300, 160, .5, .2); }
     if (name === 'fall') { o = this.from(at, .3); H(o, 'lowpass', 260, 90, .18, 1.6); H(o, 'lowpass', 500, 150, .12, .7, .16); }
     if (name === 'hurt') { o = this.from(null, .1); H(o, 'lowpass', 700, 120, .16, 1.3); T(o, 'sine', 95, 45, .2, .9); }
