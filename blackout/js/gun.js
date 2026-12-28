@@ -1,7 +1,7 @@
 // The pistol in your hands: its shape, the hands holding it, and how it moves.
 // Gun space: the barrel points along -z with its centre line at y = 0.
 function buildPistol(mats) {
-  const steel = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: .38, metalness: .75 }), poly = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: .72, metalness: .05 }), bright = new THREE.MeshStandardMaterial({ color: '#8d8f92', roughness: .3, metalness: .9 }), dot = new THREE.MeshBasicMaterial({ color: '#9dffb0' });
+  const steel = new THREE.MeshStandardMaterial({ color: '#26282b', roughness: .52, metalness: .6 }), poly = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: .72, metalness: .05 }), bright = new THREE.MeshStandardMaterial({ color: '#8d8f92', roughness: .3, metalness: .9 }), dot = new THREE.MeshBasicMaterial({ color: '#9dffb0' });
   const g = new THREE.Group(), slide = new THREE.Group(), mag = new THREE.Group(), add = (p, geo, m, x = 0, y = 0, z = 0, rx = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.x = rx; p.add(q); return q; };
   const cut = (pts, w, b) => { const s = new THREE.Shape(); pts.forEach((p, i) => p.length > 2 ? s.quadraticCurveTo(p[2], p[3], p[0], p[1]) : i ? s.lineTo(...p) : s.moveTo(...p)); const e = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 8 }); e.translate(0, 0, -(w - 2 * b) / 2); e.rotateY(Math.PI / 2); return e; }; // drawn from the side: x is toward the shooter... flipped below
   // Side profiles use (forward, up); the rotation turns forward into -z.
@@ -24,7 +24,27 @@ function buildPistol(mats) {
     ...bend([[.026, -.034, .01], [.0245, -.028, -.026], [.01, -.036, -.043]], .0088), ...[[-.056, -.004], [-.076, .003], [-.095, .01]].flatMap(([y, z]) => bend([[.027, y, z + .004], [.02, y, z - .019], [-.002, y, z - .025], [-.019, y, z - .008]], .0094)), ...bend([[-.004, -.04, .046], [-.021, -.028, .02], [-.021, -.021, -.014]], .0098)];
   const right = new THREE.Mesh(mould(R, .0036, .007, tone), hm), left = new Hand(tone, hm); g.add(right, left.root); const old = mag.clone(); old.visible = false; g.add(old); // old: the empty magazine, falling
   const flash = new THREE.Group(), ft = flashTex(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); if (i) { m.rotation.y = Math.PI / 2; m.rotation.x = i * 1.57; m.position.z = -.06; m.scale.set(1, .5, 1); } flash.add(m); } flash.position.set(0, .001, -.19); flash.visible = false; g.add(flash);
-  g.traverse(o => o.layers.set(1)); return { g, slide, mag, old, left, lens, flash };
+  const body = new THREE.Group(); body.add(...g.children.filter(o => o !== right && o !== left.root && o !== flash)); g.add(body); const long = buildLong(cut, steel, poly, bright); long.g.visible = false; g.add(long.g);
+  g.traverse(o => o.layers.set(1)); return { g, body, slide, mag, old, left, right, lens, flash, long };
+}
+
+// A rifle taken from one of them, as you see it when you hold it. Same space as the pistol: the dot of its sight sits where the pistol's sights do.
+const LONG = { y: -.045, hand: [0, -.05, .033], flash: [0, -.045, -.62], lamp: [.036, -.043, -.58] };
+function buildLong(cut, steel, poly, bright) {
+  const g = new THREE.Group(), add = (geo, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); return q; }, rod = (r, l, m, x, y, z, r2 = r) => { const c = new THREE.CylinderGeometry(r, r2, l, 20); c.rotateX(Math.PI / 2); return add(c, m, x, y, z); }, black = new THREE.MeshBasicMaterial({ color: 0 });
+  add(cut([[-.1, -.016], [.115, -.016], [.115, .018], [.1, .024], [-.1, .024], [-.105, .012]], .034, .003), steel); add(cut([[-.095, -.014], [.066, -.014], [.068, -.046], [.018, -.05], [-.02, -.042], [-.06, -.038], [-.095, -.03]], .028, .003), poly);
+  add(cut([[.113, -.02], [.36, -.017], [.366, -.01], [.366, .013], [.356, .02], [.113, .022]], .046, .009), poly); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(.0016, .008, .024), black, s * .0227, .002, -.15 - i * .036); // vents along the hand guard
+  const comb = [[-.095, .022]]; for (let z = -.095; z < .35; z += .0105) comb.push([z, .031], [z + .0055, .031], [z + .0062, .0275], [z + .0098, .0275]); comb.push([.356, .022]); add(cut(comb, .021, .0008), steel); // rail
+  rod(.0085, .15, steel, 0, .001, -.44); rod(.0122, .058, steel, 0, .001, -.535); for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(.026, .0045, .007), black, 0, .001, -.522 - i * .0125); add(new THREE.CircleGeometry(.006, 14), black, 0, .001, -.5646).rotation.y = Math.PI;
+  add(cut([[.012, -.04], [.06, -.04], [.07, -.115], [.094, -.186], [.046, -.2], [.024, -.125]], .023, .003), poly); add(cut([[-.05, -.035], [-.014, -.035], [-.03, -.09], [-.048, -.142], [-.088, -.138], [-.07, -.08]], .026, .006), poly);
+  const guard = new THREE.TorusGeometry(.019, .0026, 8, 18, Math.PI); guard.rotateY(Math.PI / 2); add(guard, poly, 0, -.045, .002).rotation.x = Math.PI; add(new THREE.BoxGeometry(.006, .018, .0035), poly, 0, -.052, .004);
+  const stock = [rod(.0135, .07, poly, 0, .002, .135), add(cut([[-.16, .022], [-.16, -.02], [-.235, -.026], [-.3, -.1], [-.335, -.1], [-.335, .024]], .034, .006), poly)]; add(new THREE.BoxGeometry(.0012, .014, .05), bright, .0172, .006, -.03); add(new THREE.BoxGeometry(.024, .005, .016), steel, 0, .017, .098);
+  // The sight: a short open tube on a mount, with a lit dot.
+  const sy = .0655, sz = .045, r = .0205, tube = (R, side) => { const c = new THREE.CylinderGeometry(R, R, .056, 32, 1, true); c.rotateX(Math.PI / 2); const m = poly.clone(); m.side = side; return add(c, m, 0, sy, sz); }; tube(r + .0026, THREE.FrontSide); tube(r, THREE.BackSide); for (const e of [-1, 1]) { const c = add(new THREE.RingGeometry(r, r + .0026, 32), poly, 0, sy, sz + e * .028); c.material = poly.clone(); c.material.side = THREE.DoubleSide; }
+  add(cut([[-.064, .03], [-.022, .03], [-.03, .046], [-.056, .046]], .024, .002), steel); rod(.0065, .012, steel, .025, sy, sz).rotation.y = Math.PI / 2;
+  add(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color: '#4a6a78', transparent: true, opacity: .07, depthWrite: false }), 0, sy, sz - .02); const dot = add(new THREE.CircleGeometry(.0012, 16), new THREE.MeshBasicMaterial({ color: '#ff2a1c', transparent: true, depthWrite: false }), 0, sy, sz - .019); dot.material.color.multiplyScalar(3); dot.renderOrder = 5;
+  rod(.0125, .06, poly, .036, .002, -.325, .0115); add(new THREE.BoxGeometry(.016, .012, .03), poly, .025, .002, -.32); const lens = add(new THREE.CircleGeometry(.0098, 16), new THREE.MeshBasicMaterial({ color: '#fff3d8' }), .036, .002, -.3555); lens.rotation.y = Math.PI;
+  g.position.y = LONG.y; return { g, lens, stock };
 }
 
 // The left hand has real joints, so it can let go, fetch a magazine, push it home and work the slide.
@@ -51,6 +71,7 @@ const HANDS = {
   hold: { p: [-.036, -.158, .078], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   slap: { p: [-.012, -.166, .09], r: [.12, -.1, 2.95], f: [.25, .35, .25], g: [.03, .03, 0], t: [0, -.3, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.65, .65], s: 1 },
   belt: { p: [-.17, -.46, .12], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
+  fore: { p: [-.052, -.088, -.165], r: [.12, -.62, 2.55], f: [.62, .95, .6], g: [.02, 0, 0], t: [0, 0, 0, -.1, .15, 0, -.1, .1, 0], a: [-.35, -.42, .75] },
   open: { p: [-.075, -.12, .07], r: [.1, -.1, 1.5], f: [.25, .5, .3], g: [.03, .02, 0], t: [0, -.35, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.5, .8], s: 1 },
   thumb: { p: [-.036, -.083, .064], r: [-.06, -.06, 1.5], f: [.42, 1.2, .7], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.3, -.33, .8] }
 };

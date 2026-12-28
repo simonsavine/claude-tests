@@ -10,7 +10,7 @@ The mission has three floors joined by a real staircase:
 2. **Flat 16.** Find the caretaker's key to the top gate. The men there have a generator running: cutting the power at the fuse box in the corridor darkens the flat, and one of them comes out to fix it.
 3. **Flat 20.** Three men are holding the witness. Get the witness to the stairs.
 
-Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine. A gunman you leave behind can turn up again later.
+Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine, or take the rifle itself (F, or the button that appears): 20 rounds, a red-dot sight, and it keeps firing while you hold the trigger. When it is empty you go back to the pistol. A gunman you leave behind can turn up again later.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
@@ -25,7 +25,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0)
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
-On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. A fifth button appears when there is something to do, such as taking the key. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
+On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 
