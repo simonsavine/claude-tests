@@ -19,3 +19,16 @@ const TIPS = {
   touch: ['He saw your torch first. Tap Torch at the top to switch it off.', 'He stops to reload after a few bursts. That is your chance.', 'Shout before he sees you. Caught by surprise, he may give up.', 'Doors open quietly if you walk into them crouched.', 'Thin walls don\'t stop bullets. Keep moving once they know where you are.', 'Cut the power at the fuse box. One of them will come to fix it.'],
   keys: ['He saw your torch first. You can switch it off with {KeyT}.', 'Lean round the frame with {KeyQ} and {KeyE} instead of stepping through it.', 'He stops to reload after a few bursts. That is your chance.', 'Shout before he sees you. Caught by surprise, he may give up.', 'Thin walls don\'t stop bullets. Keep moving once they know where you are.', 'Cut the power at the fuse box. One of them will come to fix it.']
 };
+// How hard it is. harm: what a hit costs you. skill, bold: multiply the floor's own figures.
+const LEVELS = { easy: { name: 'Easy', harm: .5, skill: .8, bold: .4 }, normal: { name: 'Normal', harm: .8, skill: 1, bold: 1 }, hard: { name: 'Hard', harm: 1.1, skill: 1.2, bold: 1.4 } };
+// The daily run: everybody is in the same place for everyone that day, and each day of the week, from Sunday, has a rule of its own.
+const RULES = [
+  { name: 'They heard you coming', text: 'Every gunman is already looking for you.', alert: true },
+  { name: 'Short of ammo', text: 'You start with one spare magazine. Take theirs.', spare: 15 },
+  { name: 'No power', text: 'The fuse boxes are burnt out, and every flat is dark.', blown: true },
+  { name: 'Weak torch', text: 'Your batteries are nearly flat.', torch: .3 },
+  { name: 'One more of them', text: 'There is an extra gunman in every flat.', men: 1 },
+  { name: 'Every hit counts', text: 'Bullets do twice the damage, theirs and yours.', hurt: 2 },
+  { name: 'Against the clock', text: 'You have five minutes to get the witness out.', limit: 300 }
+];
+const LATE = ['You ran out of time', 'The rest of them reached the building before you got out.'];

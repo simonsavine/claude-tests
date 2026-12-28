@@ -249,11 +249,11 @@ class Person {
     const J = this.J; J.pelvis.copy(J.hipR).add(J.hipL).multiplyScalar(.5).add(J.neck.clone().sub(J.hipR).normalize().multiplyScalar(.02)); const r = J.shR.clone().sub(J.shL); J.face.copy(v3().crossVectors(J.head.clone().sub(J.neck), r)).normalize();
   }
   parts() { const J = this.J, c = J.head.clone().addScaledVector(J.head.clone().sub(J.neck).normalize(), .02), o = [['head', c, c, .115], ['chest', J.neck, J.pelvis, .165]]; for (const q of ['R', 'L']) o.push(['leg', J['hip' + q], J['kn' + q], .085], ['leg', J['kn' + q], J['an' + q], .06], ['arm', J['sh' + q], J['el' + q], .06], ['arm', J['el' + q], J['wr' + q], .05]); return o; }
-  hit(o, d) { // where a bullet meets the body, if it does
-    let best = null; for (const [part, a, b, r] of this.parts()) {
+  hit(o, d) { // where a bullet meets the body, if it does. behind: what it goes on into after an arm held in front
+    let best = null; const all = []; for (const [part, a, b, r] of this.parts()) {
       const u = b.clone().sub(a), w = o.clone().sub(a), uu = u.dot(u), ud = u.dot(d), uw = u.dot(w), dw = d.dot(w); let s = 0, t = -dw; if (uu > 1e-6) { const den = uu - ud * ud; s = den > 1e-6 ? (uw - ud * dw) / den : 0; s = Math.max(0, Math.min(1, s)); t = s * ud - dw; } if (t < 0) continue;
-      const gap = o.clone().addScaledVector(d, t).distanceTo(a.clone().addScaledVector(u, s)); if (gap < r) { const e = t - Math.sqrt(r * r - gap * gap) * .9; if (!best || e < best.t || (part === 'head' && e < best.t + .15)) best = { t: e, part }; }
-    } return best;
+      const gap = o.clone().addScaledVector(d, t).distanceTo(a.clone().addScaledVector(u, s)); if (gap < r) { const e = t - Math.sqrt(r * r - gap * gap) * .9; all.push([e, part]); if (!best || e < best.t || (part === 'head' && e < best.t + .15)) best = { t: e, part }; }
+    } if (best?.part === 'arm') best.behind = all.filter(q => q[1] !== 'arm' && q[0] < best.t + .6).sort((a, b) => a[0] - b[0])[0]?.[1]; return best;
   }
 }
 function ik(a, t, l1, l2, bend) { // two-part limb reaching from a to t

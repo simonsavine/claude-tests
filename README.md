@@ -2,13 +2,22 @@
 
 ## Blackout
 
-A grounded first-person shooter for the browser. The planned mission: the power is out, you are an ex-soldier who lives in the building, and you fight your way up to a witness on the top floor.
+A grounded first-person shooter for the browser. The power is out, you are an ex-soldier who lives in the building, and you fight your way up to a witness on the top floor. Open `blackout/index.html` to play; there is no build step.
 
-What exists now is a test level, `blackout/index.html`: one dark flat, one pistol, one gunman and one neighbour. Once he is down, your neighbour follows you out while a second gunman comes up in the lift, and you leave by the stairs. Look at your neighbour to tell them to wait or follow. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Positions change every run. Open it to play; there is no build step.
+The mission has three floors joined by a real staircase:
 
-- `js/flat.js`: rooms, doors, the lift, furniture, what bullets pass through, path finding
-- `js/minds.js`: how the gunman and neighbour behave (reaction times and accuracy are here, and so is how your neighbour follows, waits and runs for cover; `odds` decides who gives up)
-- `js/main.js`: movement, shooting, reloading, menus (speeds and damage are at the top; `runLift` times the second gunman)
+1. **Flat 12.** Stop the gunman, find your neighbour and bring them to the stairs. A second man comes up in the lift.
+2. **Flat 16.** Find the caretaker's key to the top gate. The men there have a generator running: cutting the power at the fuse box in the corridor darkens the flat, and one of them comes out to fix it.
+3. **Flat 20.** Three men are holding the witness. Get the witness to the stairs.
+
+Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine. A gunman you leave behind can turn up again later.
+
+There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
+
+- `js/flat.js`: the three floor plans, the stairwell, doors, the lift, furniture, what bullets pass through, path finding
+- `js/mission.js`: the mission floor by floor, the endings, the difficulties and the daily rules. Start here to change how hard it is
+- `js/minds.js`: how the gunmen and neighbour behave (reaction times and accuracy are here; `through` is shooting through walls, `fix` is going to the fuse box, `odds` decides who gives up)
+- `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift)
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
@@ -16,8 +25,8 @@ What exists now is a test level, `blackout/index.html`: one dark flat, one pisto
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0)
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
-On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. The touch code is in `js/main.js`, under "help for thumbs" and "Touch".
+On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them. A fifth button appears when there is something to do, such as taking the key. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 
-`node blackout/test/flat.test.js` checks that every room and hiding place can be reached. Run it after moving walls or furniture. `node blackout/test/words.test.js` checks that nothing is missing in French. Run it after adding or changing any text.
+`node blackout/test/flat.test.js` checks that every room and hiding place on all three floors can be reached, and that the stairs can be climbed. Run it after moving walls or furniture. `node blackout/test/words.test.js` checks that nothing is missing in French. Run it after adding or changing any text.

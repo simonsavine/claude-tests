@@ -90,6 +90,7 @@ function buildScene(flat, mats) {
     if (d.id === 'front') { const n = label(PLAN.flat, '#d8b25a', 128, 128, 84); n.scale.set(.16, .16, 1); n.position.set(L / 2, 1.62, -.032); n.rotation.y = Math.PI; d.mesh.add(n); }
   }
   for (const L of PLAN.lamps) { const m = new THREE.Mesh(new THREE.SphereGeometry(.045, 16, 12), flat.bulb = new THREE.MeshBasicMaterial()); m.position.set(L.x, 2.06, L.z); root.add(m); }
+  const led = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 8), flat.led = new THREE.MeshBasicMaterial()); led.position.set(METER.x - .085, 1.7, METER.z - .24); root.add(led); // green while the power is on
   root.add(buildLift(flat, mats)); if (flat.plan.key) root.add(flat.key = masterKey(mats, flat.plan.key)); swingDoors(flat, 0);
   return root;
 }
@@ -178,7 +179,7 @@ function furnish(K, f) {
     boxes() { K.box('painted', x, 0, z, w, .48, d, { tint: '#9a7c56', r: .008 }); K.box('painted', x + .02, .48, z - .02, w - .1, .4, d - .08, { tint: '#a88a62', ry: .16, r: .008 }); K.box('ceramic', x, .1, z, w + .004, .05, d + .004, { tint: '#b8a47c', r: 0 }); },
     pillar() { K.box('bricks', x, 0, z, w, h, d, { r: .004 }); K.box('bricks', x, 0, z, w + .05, .16, d + .05, { r: .006 }); K.box('bricks', x, h - .12, z, w + .05, .12, d + .05, { r: .006 }); },
     keys() { K.box('ceramic', x, f.y, z, w, h, d, { tint: '#6c7572', r: .006 }); K.box('painted', x, f.y + .03, N - .001, w - .05, h - .06, .004, { tint: '#cfc7b0', r: 0 }); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const u = L + .06 + i * (w - .12) / 5, v = f.y + .12 + j * .125; K.rod('metal', u, v, N - .012, .003, .003, .02, { rx: Math.PI / 2, n: 6, tint: '#999' }); if (hash(i, j) > .35 && !(j === 2 && (i === 2 || i === 3))) { K.box('metal', u, v - .055, N - .014, .007, .05, .003, { tint: i % 2 ? '#b59a5a' : '#a8aaa6', r: 0 }); K.rod('metal', u, v - .02, N - .014, .01, .01, .003, { rx: Math.PI / 2, n: 10, tint: i % 2 ? '#b59a5a' : '#a8aaa6' }); } } K.box('ceramic', R + .2, f.y, N + .04, .02, h, .43, { tint: '#6c7572', ry: 1.2, r: .003 }); },
-    meter() { K.box('ceramic', x + .02, f.y, z, w - .04, h, d, { tint: '#5d6866', r: .012 }); K.box('ceramic', L + .025, f.y + .03, z, .012, h - .06, d - .06, { tint: '#68746f' }); K.box('metal', L + .01, f.y + .42, z + .26, .02, .09, .02, { tint: '#333' }); K.rod('metal', x + .04, f.y + h, z - .2, .02, .02, CEIL - f.y - h, { tint: '#777' }); K.rod('metal', x + .04, f.y + h, z - .1, .014, .014, CEIL - f.y - h, { tint: '#777' }); }
+    meter() { K.box('ceramic', x + .02, f.y, z, w - .04, h, d, { tint: '#5d6866', r: .012 }); K.box('ceramic', L + .025, f.y + .03, z, .012, h - .06, d - .06, { tint: '#68746f' }); K.box('metal', L + .01, f.y + .42, z + .26, .02, .09, .02, { tint: '#333' }); K.rod('metal', x + .04, f.y + h, z - .2, .02, .02, CEIL - f.y - h, { tint: '#777' }); K.rod('metal', x + .04, f.y + h, z - .1, .014, .014, CEIL - f.y - h, { tint: '#777' }); K.box('painted', L + .012, f.y + .56, z, .006, .2, .2, { rx: Math.PI / 4, tint: '#d9a520', r: 0 }); K.box('painted', L + .008, f.y + .66, z - .012, .006, .085, .024, { rx: .5, tint: '#111', r: 0 }); K.box('painted', L + .008, f.y + .59, z + .014, .006, .085, .024, { rx: .5, tint: '#111', r: 0 }); K.box('painted', L + .008, f.y + .652, z, .006, .02, .06, { tint: '#111', r: 0 }); }
   })[f.k]();
 }
 
