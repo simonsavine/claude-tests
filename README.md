@@ -4,11 +4,11 @@
 
 A grounded first-person shooter for the browser. The planned mission: the power is out, you are an ex-soldier who lives in the building, and you fight your way up to a witness on the top floor.
 
-What exists now is a test level, `blackout/index.html`: one dark flat, one pistol, one gunman and one neighbour. Positions change every run. Open it to play; there is no build step.
+What exists now is a test level, `blackout/index.html`: one dark flat, one pistol, one gunman and one neighbour. Once he is down, your neighbour follows you out while a second gunman comes up in the lift, and you leave by the stairs. Look at your neighbour to tell them to wait or follow. Positions change every run. Open it to play; there is no build step.
 
-- `js/flat.js`: rooms, doors, furniture, what bullets pass through, path finding
-- `js/minds.js`: how the gunman and neighbour behave (reaction times and accuracy are here)
-- `js/main.js`: movement, shooting, reloading, menus (speeds and damage are at the top)
+- `js/flat.js`: rooms, doors, the lift, furniture, what bullets pass through, path finding
+- `js/minds.js`: how the gunman and neighbour behave (reaction times and accuracy are here, and so is how your neighbour follows, waits and runs for cover)
+- `js/main.js`: movement, shooting, reloading, menus (speeds and damage are at the top; `runLift` times the second gunman)
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound

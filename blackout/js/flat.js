@@ -18,8 +18,8 @@ const DOOR = 2.04, WALLS = [
   { axis: 'x', at: 4.6, from: 0, to: 8.6, t: .12, kind: 'plaster', holes: [{ a: .9, b: 1.8 }, { a: 3.5, b: 4.7 }] },
   { axis: 'x', at: 10, from: 0, to: 8.6, t: .24, kind: 'brick', holes: [{ a: 1, b: 2.1, sill: .85 }, { a: 2.7, b: 3.8, sill: .85 }, { a: 6, b: 7.4, sill: .85 }] },
   { axis: 'x', at: 2.2, from: 4.9, to: 8.6, t: .12, kind: 'plaster', holes: [] },
-  { axis: 'z', at: -1.5, from: -2, to: 0, t: .24, kind: 'brick', holes: [] },
-  { axis: 'z', at: 9.5, from: -2, to: 0, t: .24, kind: 'brick', holes: [] },
+  { axis: 'z', at: -1.5, from: -2, to: 0, t: .24, kind: 'brick', holes: [{ a: -1.55, b: -.45, metal: true }] },
+  { axis: 'z', at: 9.5, from: -2, to: 0, t: .24, kind: 'brick', holes: [{ a: -1.475, b: -.525, metal: true }] },
   { axis: 'z', at: 0, from: 0, to: 10, t: .24, kind: 'brick', holes: [{ a: 1.8, b: 3, sill: 1.05 }, { a: 6.6, b: 8.4, sill: .85 }] },
   { axis: 'z', at: 3.3, from: 0, to: 4.6, t: .12, kind: 'plaster', holes: [{ a: 1.2, b: 2.1, door: 'kitchen' }] },
   { axis: 'z', at: 4.9, from: 0, to: 10, t: .12, kind: 'plaster', holes: [{ a: .7, b: 1.5, door: 'bathroom' }, { a: 3.1, b: 3.95, door: 'study' }, { a: 5.5, b: 6.4, door: 'bedroom' }] },
@@ -51,7 +51,11 @@ const FURNITURE = [
 // Where people can be. The gunman walks between his posts; the neighbour hides at one spot.
 const POSTS = [{ room: 'living', x: 7, z: 4.3 }, { room: 'living', x: 9.1, z: 1.3 }, { room: 'living', x: 5.9, z: 1.4 }, { room: 'kitchen', x: 3, z: 1.3 }, { room: 'kitchen', x: 1.7, z: 1.6 }, { room: 'bedroom', x: 6.3, z: 6.4 }, { room: 'bedroom', x: 9.4, z: 6.2 }, { room: 'study', x: 3.3, z: 6.1 }, { room: 'study', x: 3.4, z: 8 }, { room: 'bathroom', x: 1.05, z: 6.2 }, { room: 'hall', x: 3.6, z: 4.1 }];
 const HIDES = [{ room: 'bathroom', x: 1.1, z: 7.2, yaw: 0 }, { room: 'study', x: 3.75, z: 8.1, yaw: .2 }, { room: 'bedroom', x: 9.35, z: 7.7, yaw: .8 }, { room: 'bedroom', x: 6, z: 8.1, yaw: -.1 }, { room: 'kitchen', x: .5, z: 1.4, yaw: -1.9 }, { room: 'living', x: 9.35, z: 3.25, yaw: 1.2 }];
+// Where the neighbour runs when a gunman can see them, on top of the posts above.
+const COVERS = [...POSTS, { x: .42, z: 4.62 }, { x: 2.7, z: 4.5 }, { x: 1.1, z: 5.5 }];
 const START = { x: -1, z: 8.4, yaw: 0 };
+// The lift at the north end of the corridor (its car, and where a man stands in it), and the stairs at the south end.
+const LIFT = { x0: -1.6, x1: -.4, z0: -2.95, z1: -1.62, stand: { x: -1, z: -2.3, yaw: Math.PI } }, STAIRS = { x: -1, z: 9.3 };
 
 const roomAt = (x, z) => { for (const id in ROOMS) { const r = ROOMS[id]; if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return id; } return null; };
 
@@ -76,11 +80,15 @@ function makeFlat() {
     run(at, w.to, 0, CEIL);
   }
   for (const w of windows) solids.push(w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
-  solids.push({ x0: -3, x1: 11, z0: -3, z1: 11, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3, z1: 11, y0: CEIL, y1: 3, kind: 'brick' });
+  for (const [x0, x1, z0, z1] of [[LIFT.x0 - .1, LIFT.x0, LIFT.z0, LIFT.z1], [LIFT.x1, LIFT.x1 + .1, LIFT.z0, LIFT.z1], [LIFT.x0, LIFT.x1, LIFT.z0 - .1, LIFT.z0]]) solids.push({ x0, x1, z0, z1, y0: 0, y1: 2.3, kind: 'metal' });
+  const lift = { open: 0, target: 0, leaves: [-1, 1].map(side => ({ side, y0: 0, y1: DOOR, z0: -1.53, z1: -1.47, kind: 'metal', lift: true })) }; solids.push(...lift.leaves); placeLift(lift);
+  const exit = { x0: -1.475, x1: -.525, z0: 9.4, z1: 9.46, y0: 0, y1: DOOR, kind: 'metal' }; solids.push(exit, { x0: -1.8, x1: -.2, z0: 10.78, z1: 10.82, y0: 0, y1: CEIL, kind: 'brick' });
+  solids.push({ x0: -3, x1: 11, z0: -3.1, z1: 11, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3.1, z1: 11, y0: CEIL, y1: 3, kind: 'brick' });
   for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, thin: ['lamp', 'plant', 'chair'].includes(f.k) }); }
   for (const d of doors) { d.solid = { kind: 'wood', door: d, y0: 0, y1: DOOR }; solids.push(d.solid); placeDoor(d); }
-  return { solids, pieces, doors, windows };
+  return { solids, pieces, doors, windows, lift, exit };
 }
+function placeLift(l) { const e = l.open * l.open * (3 - 2 * l.open); for (const s of l.leaves) { s.x0 = -1 + s.side * .55 * e - (s.side < 0 ? .55 : 0); s.x1 = s.x0 + .55; } } // two leaves that slide into the wall
 function placeDoor(d) { // the leaf as a box: shut in its frame, or folded back at right angles
   const s = d.solid, len = d.b - d.a, h = d.hinge === 'a' ? d.a : d.b;
   let [u0, u1, v0, v1] = [d.a, d.b, d.at - .022, d.at + .022];
@@ -117,9 +125,9 @@ function push(flat, p, r, height = 1.7, you = false) { // keep a circle out of w
 }
 
 // Path finding on a fine grid, then pulled tight into straight walks. Doors count as open: people open them.
-const CELL = .12, GX = -2, GZ = -1.5, GW = 100, GH = 92;
+const CELL = .12, GX = -2, GZ = -3, GW = 100, GH = 105;
 function makeNav(flat, r = .27) {
-  const block = new Uint8Array(GW * GH), S = flat.solids.filter(s => s.kind !== 'floor' && !s.door && s.y1 > .2 && (s.y0 < 1.7 || s.low));
+  const block = new Uint8Array(GW * GH), S = flat.solids.filter(s => s.kind !== 'floor' && !s.door && !s.lift && s.y1 > .2 && (s.y0 < 1.7 || s.low));
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL;
     if (S.some(s => Math.hypot(x - Math.max(s.x0, Math.min(s.x1, x)), z - Math.max(s.z0, Math.min(s.z1, z))) < r)) block[j * GW + i] = 1;

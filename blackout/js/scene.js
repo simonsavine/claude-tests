@@ -54,6 +54,7 @@ function buildScene(flat, mats) {
 
   // Frames round every hole, and glass in the windows.
   for (const w of WALLS) for (const h of w.holes) {
+    if (h.metal) continue; // the lift and the stair door have steel frames of their own
     const X = w.axis === 'x', t = w.t + .05, y0 = h.sill || 0, y1 = h.sill ? 2.2 : DOOR, put = (u, y, len, hh, dd = t, o = {}) => X ? K.box('painted', w.at, y, u, dd, hh, len, { r: .005, ...o }) : K.box('painted', u, y, w.at, len, hh, dd, { r: .005, ...o }), m = (h.a + h.b) / 2, L = h.b - h.a;
     put(h.a, y0, .07, y1 - y0 + .035); put(h.b, y0, .07, y1 - y0 + .035); put(m, y1 - .035, L + .07, .07);
     if (h.sill) { put(m, y0 - .03, L + .16, .04, t + .14); for (const u of L > 1.3 ? [h.a + L / 3, h.b - L / 3] : [m]) put(u, y0, .05, y1 - y0, .06); put(m, y0 + (y1 - y0) * .7, L, .045, .06); }
@@ -87,12 +88,27 @@ function buildScene(flat, mats) {
     const dir = d.hinge === 'a' ? 1 : -1; d.shut = d.axis === 'x' ? -dir * Math.PI / 2 : dir > 0 ? 0 : Math.PI; d.turn = d.axis === 'x' ? dir * d.side * Math.PI / 2 : -dir * d.side * Math.PI / 2; root.add(d.mesh);
     if (d.id === 'front') { const n = label('12', '#d8b25a', 128, 128, 84); n.scale.set(.16, .16, 1); n.position.set(L / 2, 1.62, -.032); n.rotation.y = Math.PI; d.mesh.add(n); }
   }
-  swingDoors(flat, 0); root.add(city());
+  root.add(buildLift(flat, mats), buildStairs(flat, mats)); swingDoors(flat, 0); root.add(city());
   return root;
 }
 function swingDoors(flat, dt) {
   let moved = false; for (const d of flat.doors) { if (d.open !== d.target) { d.open = d.open < d.target ? Math.min(d.target, d.open + d.speed * dt) : Math.max(d.target, d.open - d.speed * dt); placeDoor(d); moved = true; } if (d.mesh) { const e = d.open * d.open * (3 - 2 * d.open); d.mesh.rotation.y = d.shut + d.turn * e; } }
   return moved;
+}
+function buildLift(flat, mats) { // the car behind the doors, two sliding leaves, and the floor number above them
+  const g = new THREE.Group(), K = new Kit(mats), { x0, x1, z0, z1 } = LIFT, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
+  K.box('metal', cx, -.01, cz - .03, w, .014, d + .2, { tint: '#4a4c4e', r: 0 }); K.box('metal', cx, 2.28, cz, w, .04, d, { tint: '#9a9c9a', r: 0 }); K.box('metal', cx, 0, z0 - .02, w, 2.3, .04, { tint: '#9aa09e', r: 0 }); for (const x of [x0 - .02, x1 + .02]) K.box('metal', x, 0, cz, .04, 2.3, d, { tint: '#8f9593', r: 0 });
+  for (const x of [cx - .3, cx + .3]) K.box('metal', x, .12, z0 + .008, .56, 1.98, .012, { tint: '#b4b8b4', r: .004 }); K.rod('metal', cx, .95 - .5, z0 + .06, .018, .018, w - .16, { rz: Math.PI / 2, tint: '#c8c8c4' }); K.box('metal', x1 - .012, .95, z1 - .28, .014, .5, .16, { tint: '#c4c6c2', r: .004 }); // panelled back, handrail and buttons
+  for (const s of [-1, 1]) K.box('metal', -1 + s * .6, 0, -1.5, .1, DOOR + .02, .22, { tint: '#6a6e6c' }); K.box('metal', -1, 0, -1.5, 1.1, .008, .24, { tint: '#777' }); g.add(K.build());
+  const tube = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), new THREE.MeshBasicMaterial({ color: '#dfeaff' })); tube.rotation.x = Math.PI / 2; tube.position.set(cx, 2.275, cz); g.add(tube); const l = flat.lift; l.tube = tube; l.meshes = l.leaves.map(s => { const k = new Kit(mats); k.box('metal', 0, .008, 0, .545, DOOR - .012, .04, { tint: '#8a8e8c', r: .003 }); k.box('metal', -s.side * .24, .008, .021, .012, DOOR - .02, .003, { tint: '#767a78', r: 0 }); const m = k.build(); m.position.z = -1.5; g.add(m); return m; });
+  const plate = new Kit(mats); plate.box('metal', -1, 2.2, -1.345, .3, .17, .03, { tint: '#2a2c2c', r: .006 }); g.add(plate.build()); l.lamps = ['', '1', '2', '3', '4'].map(n => { const m = label(n, '#ffb04a', 128, 96, 88, '#0b0806'); m.material = new THREE.MeshBasicMaterial({ map: m.material.map }); if (n) m.material.color.setScalar(2.2); m.scale.set(.18, .125, 1); m.position.set(-1, 2.285, -1.328); m.visible = false; g.add(m); return m; });
+  l.show = n => l.lamps.forEach((m, i) => { m.visible = i === n; }); l.show(0); slideLift(flat, 0); return g;
+}
+function slideLift(flat, dt) { const l = flat.lift, was = l.open; l.open = l.open < l.target ? Math.min(l.target, l.open + dt / 1.3) : Math.max(l.target, l.open - dt / 1.3); placeLift(l); l.meshes?.forEach((m, i) => { m.position.x = (l.leaves[i].x0 + l.leaves[i].x1) / 2; }); return l.open !== was; }
+function buildStairs(flat, mats) { // the red fire door, and the dark landing behind it
+  const g = new THREE.Group(), K = new Kit(mats), k = new Kit(mats); K.box('terrazzo', -1, -.02, 10.1, 1.5, .02, 1.4, { r: 0 }); K.box('ceramic', -1, 0, 10.8, 1.5, 2.6, .04, { tint: '#4a4c48', r: 0 }); for (const x of [-1.76, -.24]) K.box('ceramic', x, 0, 10.1, .04, 2.6, 1.4, { tint: '#4a4c48', r: 0 }); K.box('ceramic', -1, 2.58, 10.1, 1.5, .04, 1.4, { tint: '#333', r: 0 });
+  for (let i = 0; i < 5; i++) K.box('terrazzo', -.62, i * .17, 10.05 + i * .16, .72, .17, .3, { tint: '#8a8a86', r: .004 }); g.add(K.build());
+  k.box('metal', .475, .006, 0, .94, DOOR - .012, .045, { tint: '#8a3a30', r: .004 }); k.box('metal', .475, .95, -.05, .7, .05, .05, { tint: '#aaa' }); for (const x of [.14, .81]) k.box('metal', x, .93, -.03, .05, .09, .03, { tint: '#888' }); const m = flat.stairs = k.build(); m.position.set(-1.475, 0, 9.43); g.add(m); return g;
 }
 function label(text, color, w, h, size, back) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (back) { g.fillStyle = back; g.fillRect(0, 0, w, h); } g.fillStyle = color; g.font = `700 ${size}px "Barlow Semi Condensed",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2);
@@ -136,8 +152,8 @@ function dress(K) { // the small stuff that makes it lived in
   K.base = null;
   for (const z of [1.6, 6.9]) { K.box('oak', -1.87, 0, z, .05, 2.04, .92, { tint: '#a08a74', r: .006 }); for (const [y, h] of [[.18, .62], [.96, .9]]) K.box('oak', -1.84, y, z, .02, h, .64, { tint: '#b09a84' }); for (const s of [-1, 1]) K.box('painted', -1.87, 0, z + s * .5, .07, 2.1, .08, { tint: '#8a8674' }); K.box('painted', -1.87, 2.04, z, .07, .08, 1.08, { tint: '#8a8674' }); K.box('metal', -1.82, .98, z + .36, .03, .02, .12, { tint: '#b59a5a' }); K.box('carpet', -1.5, 0, z, .42, .015, .7, { tint: '#8a6a4a', r: .003 }); }
   K.box('carpet', -.4, 0, 4.1, .42, .015, .74, { tint: '#6a4a38', r: .003 });
-  K.box('metal', -1, 0, -1.36, 1.1, 2.1, .04, { tint: '#8a8e8c' }); K.box('metal', -1, 0, -1.335, .008, 2.06, .01, { tint: '#222' }); for (const s of [-1, 1]) K.box('metal', -1 + s * .6, 0, -1.35, .1, 2.2, .08, { tint: '#6a6e6c' }); K.box('metal', -1, 2.1, -1.35, 1.3, .12, .08, { tint: '#6a6e6c' });
-  K.box('metal', -1, 0, 9.36, .95, 2.05, .04, { tint: '#8a3a30' }); K.box('metal', -1, .95, 9.33, .7, .05, .05, { tint: '#aaa' }); for (const s of [-1, 1]) K.box('metal', -1 + s * .52, 0, 9.36, .08, 2.12, .08, { tint: '#6a6e6c' });
+  for (const s of [-1, 1]) K.box('metal', -1 + s * .6, 0, -1.35, .1, 2.2, .08, { tint: '#6a6e6c' }); K.box('metal', -1, 2.1, -1.35, 1.3, .12, .08, { tint: '#6a6e6c' });
+  for (const s of [-1, 1]) K.box('metal', -1 + s * .52, 0, 9.36, .08, 2.12, .08, { tint: '#6a6e6c' });
   for (const x of [-1.72, -1.62]) K.rod('metal', x, CEIL - .14, 4, .022, .022, 10.8, { rx: Math.PI / 2, tint: '#8c8a80' });
   K.rod('metal', -1.75, .5, 4.6, .07, .07, .45, { tint: '#a02a22' }); K.rod('metal', -1.75, .95, 4.6, .03, .02, .08, { tint: '#222' });
   coatRack(K, 3.36); // hall: coats, shoes and a mirror

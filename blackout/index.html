@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blackout: flat 12</title>
-<meta name="claude:search" content="A first-person shooter playable in the browser, set in one dark flat during a city power cut. The player opens the front door with a torch and pistol, has to find and stop one gunman, and must not shoot the neighbour hiding inside. Realistic night lighting, aiming down sights, leaning, reloading, and positions that change every run. Keyboard and mouse, or two thumbs on a phone. Also: FPS, tactical shooter, room clearing, military shooter test level.">
+<meta name="claude:search" content="A first-person shooter playable in the browser, set in one dark flat during a city power cut. The player opens the front door with a torch and pistol, has to stop the gunman inside without shooting the neighbour hiding there, then lead the neighbour to the stairs as a second gunman arrives by lift. Realistic night lighting, aiming down sights, leaning, reloading, and positions that change every run. Keyboard and mouse, or two thumbs on a phone. Also: FPS, tactical shooter, room clearing, military shooter test level.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07090a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Blackout">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
@@ -59,6 +59,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 }
 @media(pointer:coarse) and (orientation:portrait){#say{left:50%;bottom:auto;top:calc(var(--t) + 128px);width:86vw}#hLook{right:var(--r);bottom:calc(var(--b) + 250px)}#goal{max-width:46vw}#pad #bAct{bottom:calc(var(--b) + 250px)}}
 @media(pointer:coarse) and (max-height:430px){#panel{gap:9px}#panel h1{font-size:34px}.keys.thumbs{font-size:15px;line-height:1.35;max-width:40em}}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){#pad #bAct{left:36%;padding:0 18px;font-size:18px}#say{left:36%;width:32vw}}
 #pad>*{position:absolute}#move,#look{touch-action:none}
 </style>
 <script>
@@ -79,13 +80,13 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 </div>
 <div id="panel">
   <h1 id="title">Blackout: flat 12</h1>
-  <p id="text">The power is out across the district. There is one gunman in flat 12, and your neighbour is hiding in there with him. Find them both. Look before you shoot.</p>
+  <p id="text">The power is out across the district. There is a gunman in flat 12, and your neighbour is hiding in there with him. Stop him, then get your neighbour to the stairs. Look before you shoot.</p>
   <div id="stats" hidden></div>
   <dl id="keys" class="keys"><dt>Move, look</dt><dd>W A S D and mouse</dd><dt>Fire, aim</dt><dd>Left and right mouse button</dd><dt>Reload, torch, use</dt><dd>R, T, F</dd><dt>Lean</dt><dd>Q and E</dd><dt>Crouch, sprint</dt><dd>C, Shift</dd></dl>
   <dl class="thumbs keys"><dt>Left thumb</dt><dd>Move. Push further to run</dd><dt>Right thumb</dt><dd>Look around</dd><dt>Fire</dt><dd>Tap to shoot, hold to aim and keep shooting</dd><dt>Aim</dt><dd>Tap to raise or lower the sights, or hold</dd><dt>Doors</dt><dd>Walk into them. Crouch to open them quietly</dd><dt>Reload</dt><dd>Tap Reload, next to your ammo count</dd></dl>
   <div class="row"><button id="play" class="main" disabled>Loading</button><button id="again" hidden>Restart</button><button id="menu" hidden>Main menu</button><label for="sens">Look speed <input id="sens" type="range" min="20" max="250" value="100"></label><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="80"></label><claude-share></claude-share></div>
   <p id="install" hidden></p>
-  <small id="ver">Version 6</small>
+  <small id="ver">Version 7</small>
 </div>
 <script src="vendor/three.min.js"></script>
 <script src="js/flat.js"></script>
