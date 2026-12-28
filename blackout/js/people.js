@@ -184,22 +184,22 @@ class Person {
     const sk = this.skel = new THREE.Skeleton(this.bones, this.bones.map(() => new THREE.Matrix4())), mk = (g, mat) => { const m = new THREE.SkinnedMesh(g, mat); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
     const M = MOULDS[o.topColor] ||= [mould(bodyShape(o), .0165, .03, shade, BONES), headGeo(), eyelids(c.skin), eyeballs(c.iris), handGeo(c.skin, o.gloveColor && c.glove), stripes(o, c)]; this.meshes = [mk(M[0], M[5]), mk(M[1], o.flesh), mk(M[2], o.flesh), mk(M[3], eyeMat)];
     this.hands = [1, 0].map(r => { const h = new PersonHand(M[4], o.gloveColor ? o.cloth : o.flesh, r); scene.add(h.mesh); this.meshes.push(h.mesh); return h; }); this.grip = [GR.loose.slice(), GR.loose.slice()];
-    this.hinge = {}; this.J = restJ(); this.pos = v3(); this.yaw = 0; this.phase = 0; this.move = v3(); this.w = { aim: 0, up: 0, cower: 0, phone: 0, crouch: 0 }; this.want = {}; this.pitch = 0; this.t = Math.random() * 9; this.flinch = 0; this.limp = null;
+    this.hinge = {}; this.J = restJ(); this.pos = v3(); this.yaw = 0; this.phase = 0; this.move = v3(); this.w = { aim: 0, up: 0, cower: 0, phone: 0, crouch: 0, kneel: 0 }; this.want = {}; this.pitch = 0; this.t = Math.random() * 9; this.flinch = 0; this.limp = null;
   }
   remove() { for (const m of this.meshes) { m.parent?.remove(m); } this.skel.dispose(); for (const h of this.hands) h.mesh.skeleton.dispose(); }
 
   pose(dt) { // work out every joint for this moment, standing at pos and facing yaw
     this.t += dt; if (this.limp) { this.fall(dt); return this.apply(); }
-    const w = this.w; for (const k in w) { const g = this.want[k] || 0, r = { aim: 7, up: 6, cower: 5, phone: 9, crouch: 6 }[k] * dt; w[k] += Math.max(-r, Math.min(r, g - w[k])); } this.flinch = Math.max(0, this.flinch - dt * 4);
-    const S = x => x * x * (3 - 2 * x), aim = S(w.aim), up = S(w.up), cow = S(w.cower), ph = S(w.phone), cr = Math.max(S(w.crouch), cow), speed = this.move.length(); this.phase += speed * dt * 3.6;
-    const J = this.J, st = Math.min(1, speed / 1.2), br = Math.sin(this.t * 1.7) * .004, P = v3(Math.sin(this.phase) * .012 * st, .93 - cr * .42 - .02 - Math.abs(Math.cos(this.phase)) * .025 * st + br, cr * .1);
-    const tilt = .06 + aim * .1 + cow * .75 + cr * .12 + this.flinch * .3, tw = aim * .5 + Math.sin(this.phase) * .08 * st + this.flinch * .25, U = v3(0, Math.cos(tilt), -Math.sin(tilt)), X = v3(Math.cos(tw), 0, Math.sin(tw)), hx = v3(Math.cos(tw * .5), 0, Math.sin(tw * .5));
+    const w = this.w; for (const k in w) { const g = this.want[k] || 0, r = { aim: 7, up: 6, cower: 5, phone: 9, crouch: 6, kneel: 1.7 }[k] * dt; w[k] += Math.max(-r, Math.min(r, g - w[k])); } this.flinch = Math.max(0, this.flinch - dt * 4);
+    const S = x => x * x * (3 - 2 * x), aim = S(w.aim), up = S(w.up), cow = S(w.cower), ph = S(w.phone), cr = Math.max(S(w.crouch), cow), kn = S(w.kneel), speed = this.move.length(); this.phase += speed * dt * 3.6;
+    const J = this.J, st = Math.min(1, speed / 1.2), br = Math.sin(this.t * 1.7) * .004, P = v3(Math.sin(this.phase) * .012 * st, .93 - cr * .42 - kn * .4 - .02 - Math.abs(Math.cos(this.phase)) * .025 * st + br, cr * .1);
+    const tilt = .06 - kn * .05 + aim * .1 + cow * .75 + cr * .12 + this.flinch * .3, tw = aim * .5 + Math.sin(this.phase) * .08 * st + this.flinch * .25, U = v3(0, Math.cos(tilt), -Math.sin(tilt)), X = v3(Math.cos(tw), 0, Math.sin(tw)), hx = v3(Math.cos(tw * .5), 0, Math.sin(tw * .5));
     J.pelvis.copy(P); J.neck.copy(P).addScaledVector(U, .55); const sh = J.neck.clone().addScaledVector(U, -.06); J.shR.copy(sh).addScaledVector(X, .18); J.shL.copy(sh).addScaledVector(X, -.18);
     const hu = v3(0, 1, -.1 - cow * 1.1 - aim * .12).addScaledVector(U, .4).normalize(); J.head.copy(J.neck).addScaledVector(hu, .16).addScaledVector(X, aim * .02); J.face.set(Math.sin(this.t * .7) * .12 * (1 - aim), Math.sin(this.pitch) * aim - cow * .8 + (up + ph) * .05, -1).normalize();
     const dir = speed > .05 ? this.move.clone().divideScalar(speed) : v3(0, 0, -1);
     for (const [q, s] of [['R', 1], ['L', -1]]) {
       J['hip' + q].copy(P).addScaledVector(hx, s * .095).add(v3(0, -.02, 0)); const f = this.phase + (s > 0 ? 0 : Math.PI), sw = Math.sin(f) * .3 * st, lift = Math.max(0, Math.cos(f)) * .1 * st;
-      const foot = v3(s * (.11 + cr * .06 + aim * .03), .09 + lift, s * (.05 + aim * .09 + cr * .16) * (1 - st * .7) + .02).addScaledVector(dir, sw), k = ik(J['hip' + q], foot, .43, .41, v3(s * (.12 + cr * .25), 0, -1)); J['kn' + q].copy(k.mid); J['an' + q].copy(k.end); J['to' + q].copy(k.end).add(v3(s * .035, -.055 + (sw < 0 ? sw * .1 : 0), -.15));
+      const foot = v3(s * (.11 + cr * .06 + aim * .03), .09 + lift, s * (.05 + aim * .09 + cr * .16) * (1 - st * .7) + .02).addScaledVector(dir, sw).lerp(v3(s * .1, .07, .4), kn), k = ik(J['hip' + q], foot, .43, .41, v3(s * (.12 + cr * .25), -1.5 * kn, -1)); J['kn' + q].copy(k.mid); J['an' + q].copy(k.end); J['to' + q].copy(k.end).add(v3(s * .035, -.055 + (sw < 0 ? sw * .1 : 0), -.15).lerp(v3(s * .02, -.04, .13), kn));
     }
     // Hands: carrying, aiming, raised, holding out a phone, or wrapped round the head.
     const p = this.pitch * aim - .62 * (1 - aim), g = v3(0, Math.sin(p), -Math.cos(p)), N = J.neck, sway = Math.sin(this.phase * 2) * .008 * st; let R, L;

@@ -41,11 +41,16 @@ const Sound = {
       this.out = a.createGain(); this.out.gain.value = this.vol; this.muffle = a.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; c.attack.value = .002; const lid = a.createWaveShaper(), pre = a.createGain(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 3, y = Math.abs(x); curve[i] = Math.sign(x) * (y < .8 ? y : .8 + .19 * Math.tanh((y - .8) / .19)); } lid.curve = curve; pre.gain.value = 1 / 3; // a soft lid stops clipping without flattening the crack
       this.muffle.connect(c).connect(pre); this.loud = a.createBiquadFilter(); this.loud.type = 'lowpass'; this.loud.frequency.value = 20000; this.loud.Q.value = 0; this.loud.connect(pre); pre.connect(lid).connect(this.out).connect(a.destination); // shots skip the compressor
       this.bank = {}; for (const k in this.takes) this.bank[k] = this.takes[k].map(t => { const q = a.createBuffer(t.length, t[0].length, RATE); t.forEach((d, i) => q.copyToChannel(d, i)); return q; });
-      this.said = {}; this.lines = {}; const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; this.ready = Promise.all(Object.entries(VOICES).flatMap(([k, T]) => T.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (this.lines[k] ||= [])[i] = q; ok(); }, () => ok())))));
+      this.said = {}; this.voices(this.tongue || 'en');
       const L = a.sampleRate * 1.1, ir = a.createBuffer(2, L, a.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / a.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (.55 * Math.exp(-t * 3) + .06); q[i] = lp * (Math.exp(-t * 9) + .16 * Math.exp(-t * 3.4)); } }
       this.room = a.createConvolver(); this.room.buffer = ir; const g = a.createGain(); g.gain.value = .9; this.room.connect(g).connect(this.muffle);
       const hum = this.loop('lowpass', 130, .16), wind = this.loop('bandpass', 420, .018), lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .012; lfo.connect(lg).connect(wind.gain); lfo.start(); this.heart = 0;
     } catch { this.ctx = null; }
+  },
+  voices(lang) { // one set of spoken lines per language, unpacked the first time it is wanted
+    this.tongue = lang; const V = lang === 'fr' ? typeof VOICES_FR === 'undefined' ? null : VOICES_FR : VOICES, a = this.ctx; if (!a) return; this.sets ||= {}; if (!V) { this.lines = {}; return; }
+    if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; L.ready = Promise.all(Object.entries(V).flatMap(([k, T]) => T.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (L[k] ||= [])[i] = q; ok(); }, () => ok()))))); }
+    this.lines = this.sets[lang]; this.ready = this.lines.ready;
   },
   loop(type, f, vol) { const a = this.ctx, s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.white; s.loop = true; q.type = type; q.frequency.value = f; g.gain.value = vol; s.connect(q).connect(g).connect(this.muffle); s.start(); return g; },
   from(at, wet = .3, wall = false, bus = this.muffle) { // a place in the world: quieter with distance, panned, dull through walls
@@ -56,8 +61,8 @@ const Sound = {
     end.connect(bus); const w = a.createGain(); w.gain.value = wet; end.connect(w).connect(this.room); return g;
   },
   take(to, name, vol) { const a = this.ctx, B = this.bank[name], s = a.createBufferSource(), g = a.createGain(); let i = Math.floor(Math.random() * B.length); if (i === this.last[name]) i = (i + 1) % B.length; this.last[name] = i; s.buffer = B[i]; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = vol * (.95 + Math.random() * .1); s.connect(g).connect(to); s.start(); }, // never the same take twice running
-  speak(who, line, at, wall) { // one voice per person: a new line cuts off the old one. Returns how long it lasts
-    const T = (this.lines?.[line] || []).filter(Boolean); if (!T.length || !this.ctx) return 0; this.hush(who); const a = this.ctx, s = a.createBufferSource(), g = a.createGain(); let i = Math.floor(Math.random() * T.length); if (T.length > 1 && i === this.last[line]) i = (i + 1) % T.length; this.last[line] = i;
+  speak(who, line, at, wall, woman) { // one voice per person: a new line cuts off the old one. Returns how long it lasts
+    if (who === 'Neighbour') line = (woman ? 'nbf_' : 'nbm_') + line; else if (woman && this.lines?.[line + '_f']) line += '_f'; const T = (this.lines?.[line] || []).filter(Boolean); if (!T.length || !this.ctx) return 0; this.hush(who); const a = this.ctx, s = a.createBufferSource(), g = a.createGain(); let i = Math.floor(Math.random() * T.length); if (T.length > 1 && i === this.last[line]) i = (i + 1) % T.length; this.last[line] = i;
     s.buffer = T[i]; g.gain.value = at ? (wall ? 2.6 : 1.9) : .75; s.connect(g).connect(this.from(at, at ? .28 : 0, wall)); s.start(); this.said[who] = { s, g }; s.onended = () => { if (this.said[who]?.s === s) delete this.said[who]; }; return T[i].duration;
   },
   hush(who) { for (const k of who ? [who] : Object.keys(this.said || {})) { const v = this.said?.[k]; if (v) { v.g.gain.setTargetAtTime(0, this.ctx.currentTime, .02); v.s.stop(this.ctx.currentTime + .12); delete this.said[k]; } } },

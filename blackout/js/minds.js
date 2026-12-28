@@ -19,15 +19,25 @@ class Mind {
 }
 
 class Gunman extends Mind {
-  constructor(g, p, at) { super(g, p, at); this.hp = 100; this.state = 'patrol'; this.wait = 9 + Math.random() * 14; this.notice = 0; this.mag = 24; this.next = 0; this.burst = 0; this.look = p.yaw; this.calm = 0; this.told = {}; }
+  constructor(g, p, at) { super(g, p, at); this.hp = 100; this.state = 'patrol'; this.wait = 9 + Math.random() * 14; this.notice = 0; this.mag = 24; this.next = 0; this.burst = 0; this.look = p.yaw; this.calm = 0; this.told = {}; this.nerve = .1 + Math.random() * .8; }
+  get down() { return this.dead || !!this.gave; } // out of the fight, one way or the other
   say(k, [t, line]) { if (!this.told[k]) { this.told[k] = 1; this.g.say('Gunman', t, line, this.p.pos); } }
   hear(at, range, kind) { // sound carries further in the open than through walls
-    if (this.dead) return; const d = dist(at, this.p.pos) * (this.sees({ x: at.x, y: 1.4, z: at.z }) ? 1 : 1.35); if (d > range) return;
-    if (kind === 'shot' && this.state !== 'fight') { this.last = { ...at }; this.state = 'hunt'; this.wait = 1.2 + Math.random(); this.rethink(); }
+    if (this.down) return; const d = dist(at, this.p.pos) * (this.sees({ x: at.x, y: 1.4, z: at.z }) ? 1 : 1.35); if (d > range) return;
+    if ((kind === 'shot' || kind === 'shout') && this.state !== 'fight') { this.last = { ...at }; this.state = 'hunt'; this.wait = 1.2 + Math.random(); this.rethink(); }
     else if (this.state === 'patrol' || this.state === 'listen') { this.last = { x: at.x, z: at.z }; if (this.state === 'patrol') { this.wait = 1.6 + Math.random() * 1.6; this.say('hear', pick([['Who\'s there?', 'gun_who'], ['Somebody there?', 'gun_somebody']])); } this.state = 'listen'; this.rethink(); }
   }
   rethink() { this.path = []; this.route = null; this.off = false; } // a new noise means a new route
   hurt(n, dir) { this.hp -= n; this.p.flinch = 1; this.next = Math.max(this.next, .28); this.burst = 0; if (this.state !== 'fight') { this.state = 'hunt'; this.last = { x: this.g.player.x, z: this.g.player.z }; this.wait = .5; this.rethink(); } this.notice = 1; if (this.hp <= 0) this.dead = true; }
+  // You shout at him to give up. His nerve is fixed for the whole run, so shouting twice changes nothing unless your position got better.
+  odds() { const P = this.g.player, off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)); return .15 + (this.state === 'fight' ? -.1 : .3) + (off > 1.4 ? .2 : 0) + (dist(P, this.p.pos) < 3.5 ? .15 : 0) + (this.reload > 0 || this.mag <= 0 ? .3 : 0) + (100 - this.hp) * .006; }
+  challenge() {
+    if (this.down || this.giving > 0) return; const P = this.g.player; if (!this.sees(this.g.eye())) return this.hear(P, 99, 'shout');
+    if (this.odds() > this.nerve) { this.giving = .4; this.path = []; } else if (this.state !== 'fight') { this.state = 'hunt'; this.last = { x: P.x, z: P.z }; this.notice = Math.max(this.notice, .6); this.next = Math.max(this.next, .45); this.wait = 1; this.rethink(); }
+  }
+  yield_() { // hands up, rifle on the floor, down on his knees
+    this.gave = this.g.t; this.giving = 0; this.path = []; this.p.move.set(0, 0, 0); Object.assign(this.p.want, { aim: 0, up: 1, kneel: 1 }); this.g.laidDown(this); this.g.say('Gunman', 'Okay! Okay! Don\'t shoot!', 'gun_give', this.p.pos);
+  }
   spot(dt) { // how sure is he that he can see you?
     const P = this.g.player, e = this.g.eye(), d = dist(P, this.p.pos), off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)), wide = this.state === 'patrol' ? 1.05 : 1.45;
     this.view = off < wide && (this.sees(e) || this.sees({ x: P.x, y: e.y * .62, z: P.z }));
@@ -41,7 +51,8 @@ class Gunman extends Mind {
     return you || them;
   }
   update(dt) {
-    const p = this.p, P = this.g.player, w = p.want; if (this.dead || P.hp <= 0) { p.move.set(0, 0, 0); if (P.hp <= 0) w.aim = 0; return; }
+    const p = this.p, P = this.g.player, w = p.want; if (this.gave) { p.pitch = 0; this.turn(yawTo(p.pos, P), .8, dt); return; } if (this.giving > 0) { p.move.set(0, 0, 0); if ((this.giving -= dt) <= 0) this.yield_(); return; }
+    if (this.dead || P.hp <= 0) { p.move.set(0, 0, 0); if (P.hp <= 0) w.aim = 0; return; }
     const seen = this.spot(dt), T = this.target; this.wait -= dt; this.next -= dt;
     if (seen) { if (this.state !== 'fight') { this.next = Math.max(this.next, this.state === 'patrol' || this.state === 'listen' ? .5 + Math.random() * .25 : .22); this.state = 'fight'; this.path = []; this.say('see', pick([['Contact!', 'gun_contact'], ['He\'s in the flat!', 'gun_flat']].slice(0, roomAt(P.x, P.z) === 'corridor' ? 1 : 2))); } this.last = { x: T.x, z: T.z }; this.gone = 0; }
     if (this.reload > 0) { this.reload -= dt; w.aim = .35; if (this.reload <= 0) this.mag = 24; }
@@ -72,22 +83,26 @@ class Neighbour extends Mind {
   hear(at, range, kind) { if (kind === 'shot' && !this.dead) { if (this.state === 'hide' && !(this.scare > 0)) this.g.sound('gasp', this.p.pos); this.scare = this.out ? 1.6 : 2.6; } }
   update(dt) {
     const p = this.p, P = this.g.player, w = p.want, d = dist(P, p.pos); if (this.dead) return; this.t += dt; this.scare -= dt;
+    if (this.reply > 0 && (this.reply -= dt) <= 0 && this.state === 'hide') { const a = wrap(yawTo(P, p.pos) - P.yaw), side = Math.abs(a) < .8 ? 'ahead of you' : Math.abs(a) > 2.35 ? 'behind you' : a > 0 ? 'to your left' : 'to your right'; this.g.say('Neighbour, ' + side, 'Don\'t shoot! I live here!', 'live', p.pos); this.spoke = true; }
     if (this.out) return this.escort(dt); const sees = d < 6 && this.sees(this.g.eye());
     if (this.state === 'hide' && sees && (P.torch || d < 2.6)) { this.near = (this.near || 0) + dt; if (this.near > .22) { this.state = 'found'; this.t = 0; this.g.sound('gasp', p.pos); } }
     if (this.state === 'found') { // a sudden move: hands up, or a lit phone thrust toward you
       this.turn(yawTo(p.pos, P), 6, dt); w.cower = 0; const phone = this.trick && this.t < 1.7; w.phone = phone ? 1 : 0; w.up = phone ? 0 : 1; this.phone = phone;
-      if (this.t > .75 && !this.spoke) { this.spoke = true; const [t, line] = pick([['Don\'t shoot! I live here!', '_live'], ['Please! It\'s only a phone!', '_phone']].slice(0, this.trick ? 2 : 1)); this.g.say('Neighbour', t, (p.o.hair > 1 ? 'nbf' : 'nbm') + line, p.pos); }
+      if (this.t > .75 && !this.spoke) { this.spoke = true; const [t, line] = pick([['Don\'t shoot! I live here!', 'live'], ['Please! It\'s only a phone!', 'phone']].slice(0, this.trick ? 2 : 1)); this.g.say('Neighbour', t, line, p.pos); }
       if (this.scare > 0) { w.cower = 1; w.phone = w.up = 0; this.phone = false; }
     }
   }
   // Out of hiding: they keep a step behind you, wait where you tell them to, and run for cover when a gunman can see them.
   order(o) { this.out = true; this.phone = false; this.state = 'out'; this.does = o; this.path = []; this.tick = 0; }
   hurt(n) { this.hp -= n; this.p.flinch = 1; this.scare = 1.6; this.g.sound('gasp', this.p.pos); if (this.hp <= 0) this.dead = true; }
+  called() { // you shouted. In plain view they put their hands up and leave the phone alone; hidden away, they call back, which tells you roughly where they are
+    if (this.dead || this.out || this.state !== 'hide') return; const P = this.g.player; this.trick = false; if (dist(P, this.p.pos) < 9 && this.sees(this.g.eye())) { this.state = 'found'; this.t = .35; } else if (!this.answered) { this.answered = true; this.reply = this.g.gunmen.some(m => m.giving > 0) ? 6 : 1.5; }
+  }
   escort(dt) {
-    const p = this.p, P = this.g.player, w = p.want, d = dist(P, p.pos), foes = this.g.gunmen.filter(m => !m.dead && !m.away), seen = foes.find(m => m.sees(this.eye())); w.up = w.phone = 0; this.rest = (this.rest || 0) - dt;
+    const p = this.p, P = this.g.player, w = p.want, d = dist(P, p.pos), foes = this.g.gunmen.filter(m => !m.down && !m.away), seen = foes.find(m => m.sees(this.eye())); w.up = w.phone = 0; this.rest = (this.rest || 0) - dt;
     if (seen && this.rest < 0) { // the nearest place he can't see from where he stands
       this.rest = 1.4; const e = seen.eye(), to = COVERS.filter(c => dist(c, p.pos) < 9 && !clear(this.g.flat, e, { x: c.x, y: 1.1, z: c.z })).sort((a, b) => dist(a, p.pos) - dist(b, p.pos))[0]; if (to) { this.go(to); this.fled = true; }
-      if (!this.warned) { this.warned = true; this.g.say('Neighbour', 'There\'s another one!', null, p.pos); }
+      if (!this.warned) { this.warned = true; this.g.say('Neighbour', 'There\'s another one!', 'other', p.pos); }
     }
     if (this.fled && this.path.length) { w.cower = 0; w.crouch = .5; this.walk(3.1, dt); return; }
     if (seen || this.scare > 0 || foes.some(m => m.state === 'fight')) { w.cower = 1; this.path = []; p.move.set(0, 0, 0); return; }
