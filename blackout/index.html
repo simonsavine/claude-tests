@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blackout</title>
-<meta name="claude:search" content="A first-person shooter playable in the browser, set in a dark apartment block during a city power cut. Fight up three floors with a torch and pistol: rescue a neighbour, find a key, cut the power, and get a witness out. Gunmen shoot through thin walls or give up if you shout. Or hold a flat against waves of them, or try the weapons on a practice range. Flashbangs blind them, and you. Checkpoints, three difficulties and a daily run. In English or French. Keyboard and mouse, controller, or two thumbs on a phone. Also: FPS, tactical shooter, wave survival, campaign.">
+<meta name="claude:search" content="A first-person shooter playable in the browser, set in a dark apartment block during a city power cut. Fight up three floors with a torch and pistol: rescue a neighbour, find a key, cut the power, and get a witness out across the roof, where you hold on until a helicopter comes. Gunmen shoot through thin walls or give up if you shout. Or hold a flat against waves of them, or try the weapons on a practice range. Flashbangs blind them, and you. Checkpoints, three difficulties and a daily run. In English or French. Keyboard and mouse, controller, or two thumbs on a phone. Also: FPS, tactical shooter, wave survival, campaign.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07090a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Blackout">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
@@ -54,7 +54,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #pad #bFlash{right:calc(var(--r) + var(--w) + 8px);bottom:calc(var(--b) + 120px);width:72px;height:56px;white-space:nowrap}
 #pad #bPause{right:var(--r);top:var(--t);width:46px;height:44px;display:flex;align-items:center;justify-content:center;gap:5px}#bPause i{width:4px;height:16px;background:currentColor}
 #pad #bTorch{right:calc(var(--r) + 54px);top:var(--t);width:88px;height:44px;font-size:16px}
-#pad #bAct{left:50%;bottom:calc(var(--b) + 24%);transform:translateX(-50%);height:56px;padding:0 26px;font-size:20px;background:var(--ink);color:#0a0c0d}
+#pad #bAct{width:max-content;left:50%;bottom:calc(var(--b) + 24%);transform:translateX(-50%);height:56px;padding:0 26px;font-size:20px;background:var(--ink);color:#0a0c0d}
 #stick{width:104px;height:104px;margin:-52px 0 0 -52px;border:1px solid #ece8dd45;border-radius:3px;pointer-events:none}#stick i{position:absolute;left:34px;top:34px;width:34px;height:34px;border-radius:3px;background:#ece8ddb0}#stick.run i{background:#fff}
 .hint{color:#ece8ddb8;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .4s}#hMove{left:calc(var(--l) + 8px);bottom:calc(var(--b) + 40px)}#hLook{right:calc(var(--r) + var(--w) + 24px);bottom:calc(var(--b) + 128px)}.moved #hMove,.looked #hLook{opacity:0}
 #time{left:var(--l);top:var(--t)}#goal{left:var(--l);top:calc(var(--t) + 36px);max-width:40vw}
@@ -71,7 +71,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #pad #bTorch{white-space:nowrap;width:auto;padding-left:12px;padding-right:12px}
 @media(pointer:coarse){:lang(fr) #rl{font-size:14px}}
 </style>
-<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/hits.css">
 <script>
 // Opened from the home screen, an iPhone lays the page out shorter than the screen until something makes it measure again. 100vh is right from the start.
 if (navigator.standalone) document.documentElement.style.setProperty('--H', '100vh');
@@ -97,26 +97,29 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
   <p id="note" hidden></p>
   <div id="acts">
     <div id="modes">
-      <section id="cMission" class="card"><h2 data-t="Mission">Mission</h2><p data-t="Three floors, one witness at the top.">Three floors, one witness at the top.</p><small id="bestMission"></small><div><button id="play" class="main" disabled>Loading</button><button id="fresh" hidden data-t="Start from flat 12">Start from flat 12</button></div></section>
+      <section id="cMission" class="card"><h2 data-t="Mission">Mission</h2><p data-t="Three floors, one witness, and a way out by the roof.">Three floors, one witness, and a way out by the roof.</p><small id="bestMission"></small><div><button id="play" class="main" disabled>Loading</button><button id="fresh" hidden data-t="Start from flat 12">Start from flat 12</button></div></section>
       <section id="cDaily" class="card"><h2 data-t="Daily run">Daily run</h2><p id="dayText"></p><small id="bestDaily"></small><div><button id="daily" hidden data-t="Play today's run">Play today's run</button></div></section>
       <section id="cHold" class="card"><h2 data-t="Hold out">Hold out</h2><p data-t="They come for you in waves. See how long you last.">They come for you in waves. See how long you last.</p><small id="bestHold"></small><div><button id="hold" hidden data-t="Hold the flat">Hold the flat</button></div></section>
       <section id="cRange" class="card"><h2 data-t="Practice range">Practice range</h2><p data-t="Figures that do not shoot back.">Figures that do not shoot back.</p><div><button id="range" hidden data-t="Enter the range">Enter the range</button></div></section>
     </div>
     <button id="again" hidden data-t="Restart">Restart</button><button id="menu" hidden data-t="Main menu">Main menu</button>
   </div>
-  <div id="foot"><div id="level" class="seg" role="group" aria-label="Difficulty" hidden><button data-level="easy" data-t="Easy">Easy</button><button data-level="normal" data-t="Normal">Normal</button><button data-level="hard" data-t="Hard">Hard</button></div><claude-share></claude-share><p id="install" hidden></p><small id="ver">Version 15</small></div>
+  <div id="foot"><div id="level" class="seg" role="group" aria-label="Difficulty" hidden><button data-level="easy" data-t="Easy">Easy</button><button data-level="normal" data-t="Normal">Normal</button><button data-level="hard" data-t="Hard">Hard</button></div><claude-share></claude-share><p id="install" hidden></p><small id="ver">Version 17</small></div>
   <div id="pSettings" class="page" hidden>
     <div id="rLang" class="set"><span data-t="Language">Language</span><div id="lang" class="seg" role="group" aria-label="Language, langue"><button lang="en" aria-pressed="true">English</button><button lang="fr" aria-pressed="false">Français</button></div></div>
     <label class="set" for="vol"><span data-t="Volume">Volume</span> <input id="vol" type="range" min="0" max="100" value="80"></label>
     <label class="set" for="sens"><span data-t="Look speed">Look speed</span> <input id="sens" type="range" min="20" max="250" value="100"></label>
+    <label class="set" for="s_bright"><span data-t="Brightness">Brightness</span> <input id="s_bright" type="range" min="80" max="170" value="100"></label>
     <label class="set" for="s_aim"><span data-t="Speed when aiming">Speed when aiming</span> <input id="s_aim" type="range" min="25" max="120" value="65"></label>
     <label class="set thumb" for="s_size"><span data-t="Button size">Button size</span> <input id="s_size" type="range" min="80" max="120" value="100"></label>
     <label class="set thumb" for="s_show"><span data-t="Button visibility">Button visibility</span> <input id="s_show" type="range" min="30" max="100" value="100"></label>
     <div class="set thumb"><span id="l_lefty" data-t="Left-handed">Left-handed</span><span id="try"><i></i><i></i><i></i><i></i></span><button data-set="lefty" role="switch" aria-checked="true" aria-labelledby="l_lefty"></button></div>
     <div class="set"><span id="l_health" data-t="Health bar">Health bar</span><button data-set="health" role="switch" aria-checked="true" aria-labelledby="l_health"></button></div>
     <div class="set"><span id="l_marks" data-t="Mark my hits">Mark my hits</span><button data-set="marks" role="switch" aria-checked="true" aria-labelledby="l_marks"></button></div>
+    <div class="set"><span id="l_bars" data-t="Health bars on gunmen">Health bars on gunmen</span><button data-set="bars" role="switch" aria-checked="true" aria-labelledby="l_bars"></button></div>
     <div class="set"><span id="l_seen" data-t="Warn me when I am being spotted">Warn me when I am being spotted</span><button data-set="seen" role="switch" aria-checked="true" aria-labelledby="l_seen"></button></div>
     <div class="set"><span id="l_way" data-t="Show the way">Show the way</span><button data-set="way" role="switch" aria-checked="true" aria-labelledby="l_way"></button></div>
+    <div class="set"><span id="l_rich" data-t="Richer graphics">Richer graphics</span><button data-set="rich" role="switch" aria-checked="true" aria-labelledby="l_rich"></button></div>
   </div>
   <div id="pControls" class="page" hidden>
   <dl id="keys" class="keys"><dt data-t="Move, look">Move, look</dt><dd data-t="{KeyW} {KeyA} {KeyS} {KeyD} and mouse">W A S D and mouse</dd><dt data-t="Fire, aim">Fire, aim</dt><dd data-t="Left and right mouse button">Left and right mouse button</dd><dt data-t="Reload, torch, use">Reload, torch, use</dt><dd data-t="{KeyR}, {KeyT}, {KeyF}">R, T, F</dd><dt data-t="Lean">Lean</dt><dd data-t="{KeyQ} and {KeyE}">Q and E</dd><dt data-t="Crouch, sprint">Crouch, sprint</dt><dd data-t="{KeyC}, Shift">C, Shift</dd><dt data-t="Shout &quot;Hands up!&quot;">Shout "Hands up!"</dt><dd data-t="{KeyV}">V</dd><dt data-t="Flashbang">Flashbang</dt><dd data-t="{KeyG}">G</dd><dt data-t="Burst through a door">Burst through a door</dt><dd data-t="Sprint into it">Sprint into it</dd><dt class="joy" hidden data-t="Controller">Controller</dt><dd class="joy" hidden data-t="Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch, down flashbang">Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch, down flashbang</dd></dl>
@@ -131,6 +134,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 <script src="js/scene.js"></script>
 <script src="js/people.js"></script>
 <script src="js/voices.js"></script>
+<script src="js/voices-roof.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/gun.js"></script>
 <script src="js/flashbang.js"></script>
@@ -138,7 +142,10 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 <script src="js/mission.js"></script>
 <script src="js/minds.js"></script>
 <script src="js/view.js"></script>
+<script src="js/rich.js"></script>
+<script src="js/roof.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/hits.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

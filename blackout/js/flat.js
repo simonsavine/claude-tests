@@ -74,7 +74,7 @@ const PLANS = [
     doors: { front: { hinge: 'a', side: 1, locked: true }, back: { hinge: 'a', side: 1 } },
     furniture: [{ k: 'bench', x: 2.3, z: 2.6, w: .7, d: 1.7, h: .86, kind: 'wood', top: true }, { k: 'boxes', x: .5, z: .6, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: 1.2, z: .5, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: 4.6, z: 5.3, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: .6, z: 7.9, w: .52, d: .52, h: .95, kind: 'wood' }, METER],
     targets: [{ x: 5.1, z: 2.9 }, { x: 7.4, z: 4.9 }, { x: 8.2, z: 2.9, plate: true }, { x: 9.3, z: 3.9, slide: [2.5, 5.1] }, { x: 7.7, z: 1.1 }, { x: 8.9, z: 6.7 }, { x: 7, z: 8 }, { x: 9.2, z: 8 }],
-    posts: [{ room: 'living', x: 3.4, z: 4.3 }, { room: 'living', x: 6.9, z: 3.6 }, { room: 'study', x: 7.4, z: 7.1 }], hides: [], covers: [], lamps: [{ x: 5, z: 2.95 }] }
+    posts: [{ room: 'living', x: 3.4, z: 4.3 }, { room: 'living', x: 6.9, z: 3.6 }, { room: 'study', x: 7.4, z: 7.1 }], hides: [], covers: [], lamps: [{ x: 3.7, z: 3.9 }] }
 ];
 let ROOMS, WALLS, DOORS, FURNITURE, POSTS, HIDES, COVERS, PLAN; // whichever floor you are on
 function usePlan(i) { PLAN = PLANS[i]; ROOMS = PLAN.rooms; WALLS = PLAN.walls; DOORS = { stairs: { hinge: 'a', side: 1 }, ...PLAN.doors }; FURNITURE = PLAN.furniture; POSTS = PLAN.posts; HIDES = PLAN.hides; COVERS = [...POSTS, ...PLAN.covers]; }
@@ -134,10 +134,10 @@ function makeFlat() {
     run(at, w.to, 0, CEIL);
   }
   for (const w of windows) solids.push(w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
-  for (const [x0, x1, z0, z1] of [[LIFT.x0 - .1, LIFT.x0, LIFT.z0, LIFT.z1], [LIFT.x1, LIFT.x1 + .1, LIFT.z0, LIFT.z1], [LIFT.x0, LIFT.x1, LIFT.z0 - .1, LIFT.z0]]) solids.push({ x0, x1, z0, z1, y0: 0, y1: 2.3, kind: 'metal' });
-  const lift = { open: 0, target: 0, leaves: [-1, 1].map(side => ({ side, y0: 0, y1: DOOR, z0: -1.53, z1: -1.47, kind: 'metal', lift: true })) }; solids.push(...lift.leaves); placeLift(lift);
-  solids.push({ x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: CEIL, y1: 3, kind: 'brick' });
-  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, thin: ['lamp', 'plant', 'chair'].includes(f.k) }); }
+  const open = PLAN.open; if (!open) for (const [x0, x1, z0, z1] of [[LIFT.x0 - .1, LIFT.x0, LIFT.z0, LIFT.z1], [LIFT.x1, LIFT.x1 + .1, LIFT.z0, LIFT.z1], [LIFT.x0, LIFT.x1, LIFT.z0 - .1, LIFT.z0]]) solids.push({ x0, x1, z0, z1, y0: 0, y1: 2.3, kind: 'metal' });
+  const lift = { open: 0, target: 0, leaves: [-1, 1].map(side => ({ side, y0: 0, y1: DOOR, z0: -1.53, z1: -1.47, kind: 'metal', lift: true })) }; if (!open) solids.push(...lift.leaves); placeLift(lift);
+  if (open) solids.push({ x0: open.x0, x1: open.x1, z0: open.z0, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }); else solids.push({ x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: CEIL, y1: 3, kind: 'brick' });
+  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, soft: !!f.soft, thin: !!f.thin || ['lamp', 'plant', 'chair'].includes(f.k) }); }
   for (const t of PLAN.targets || []) if (!t.slide) solids.push({ x0: t.x - .16, x1: t.x + .16, z0: t.z - .16, z1: t.z + .16, y0: 0, y1: 1.8, kind: 'wood', ghost: true });
   for (const d of doors) { d.solid = { kind: d.metal ? 'metal' : 'wood', door: d, y0: 0, y1: DOOR }; solids.push(d.solid); placeDoor(d); }
   return { solids, pieces, doors, windows, lift, plan: PLAN };
@@ -172,7 +172,7 @@ function clear(flat, a, b) { // can a see b?
 function push(flat, p, r, height = 1.7, you = false) { // keep a circle out of walls and furniture
   const y = p.y || 0, near = p.z > WELL.z0 + .6 ? SHAFT.solids : p.z > WELL.z0 - .9 ? [...flat.solids, ...SHAFT.solids] : flat.solids;
   for (let i = 0; i < 3; i++) for (const s of near) {
-    if (s.off || s.you && !you || s.kind === 'floor' || s.kind === 'step' && !s.ghost || (s.y0 > y + height && !s.low) || s.y1 < y + .2 || (s.door && s.door.open > .5 && !(you && s.door.firm))) continue;
+    if (s.off || s.soft || s.you && !you || s.kind === 'floor' || s.kind === 'step' && !s.ghost || (s.y0 > y + height && !s.low) || s.y1 < y + .2 || (s.door && s.door.open > .5 && !(you && s.door.firm))) continue;
     const cx = Math.max(s.x0, Math.min(s.x1, p.x)), cz = Math.max(s.z0, Math.min(s.z1, p.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
     if (d >= r) continue;
     if (d > 1e-6) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
@@ -181,9 +181,10 @@ function push(flat, p, r, height = 1.7, you = false) { // keep a circle out of w
 }
 
 // Path finding on a fine grid, then pulled tight into straight walks. Doors count as open: people open them.
-const CELL = .12, GX = -2, GZ = -3, GW = 100, GH = 117;
+const GRID = { CELL: .12, GX: -2, GZ: -3, GW: 100, GH: 117 };
 function makeNav(flat, r = .27) {
-  const block = new Uint8Array(GW * GH), S = [...flat.solids, ...SHAFT.solids].filter(s => s.kind !== 'floor' && s.kind !== 'step' && !('off' in s) && !s.door && !s.lift && s.y1 > .2 && (s.y0 < 1.7 || s.low));
+  const { CELL, GX, GZ, GW, GH } = flat.plan.grid || GRID;
+  const block = new Uint8Array(GW * GH), S = [...flat.solids, ...SHAFT.solids].filter(s => s.kind !== 'floor' && s.kind !== 'step' && !('off' in s) && !s.door && !s.lift && !s.soft && s.y1 > .2 && (s.y0 < 1.7 || s.low));
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL;
     if (S.some(s => Math.hypot(x - Math.max(s.x0, Math.min(s.x1, x)), z - Math.max(s.z0, Math.min(s.z1, z))) < r)) block[j * GW + i] = 1;

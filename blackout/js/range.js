@@ -2,7 +2,7 @@
 class Mark {
   constructor(scene, at) {
     this.at = at; this.x = at.x; this.z = at.z; this.yaw = at.yaw || 0; this.hp = 100; this.tip = 0; this.dead = false; this.dazed = 0; this.t = Math.random() * 6; this.g = new THREE.Group(); this.board = new THREE.Group(); this.g.add(this.board); scene.add(this.g);
-    const wood = new THREE.MeshStandardMaterial({ color: '#a98253', roughness: .85 }), dark = new THREE.MeshStandardMaterial({ color: '#2b2d2c', roughness: .8 }), pale = new THREE.MeshStandardMaterial({ color: '#d9d0b8', roughness: .9 }), steel = new THREE.MeshStandardMaterial({ color: '#59605c', roughness: .45, metalness: .6 }), add = (p, geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; p.add(q); return q; };
+    const wood = new THREE.MeshStandardMaterial({ color: '#8c6c45', roughness: .85 }), dark = new THREE.MeshStandardMaterial({ color: '#2b2d2c', roughness: .8 }), pale = new THREE.MeshStandardMaterial({ color: '#b0a78f', roughness: .9 }), steel = new THREE.MeshStandardMaterial({ color: '#59605c', roughness: .45, metalness: .6 }), add = (p, geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; p.add(q); return q; };
     const cut = (pts, z, m, depth = .014) => { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); s.closePath(); return add(this.board, new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }), m, 0, 0, z); }, both = half => [...half, ...[...half].reverse().map(([x, y]) => [-x, y])];
     cut(both([[.15, .12], [.17, .5], [.19, .94], [.23, 1.2], [.23, 1.42], [.16, 1.49], [.055, 1.52], [.1, 1.57], [.115, 1.66], [.08, 1.76], [.03, 1.785]]), -.007, wood); cut(both([[.12, .99], [.17, 1.2], [.17, 1.4], [.12, 1.44]]), .0075, at.plate ? steel : pale, at.plate ? .012 : .002); const face = add(this.board, new THREE.CircleGeometry(.07, 24), pale, 0, 1.66, .0095), bull = add(this.board, new THREE.CircleGeometry(.03, 20), dark, 0, 1.24, at.plate ? .021 : .0105); face.castShadow = bull.castShadow = false;
     for (const x of [-.1, .1]) add(this.board, new THREE.BoxGeometry(.03, .5, .03), wood, x, .27, -.025); add(this.g, new THREE.BoxGeometry(.5, .04, .34), dark, 0, .02, -.02); this.lamp = add(this.board, new THREE.SphereGeometry(.028, 14, 10), new THREE.MeshBasicMaterial({ color: '#141414' }), 0, 1.835, 0); this.lamp.castShadow = false;
@@ -18,6 +18,6 @@ class Mark {
     if (this.dead && (this.back -= dt) < 0 && !near) { this.dead = false; this.hp = 100; } this.tip += ((this.dead ? 1 : 0) - this.tip) * Math.min(1, dt * (this.dead ? 11 : 6)); this.dazed = Math.max(0, this.dazed - dt); this.shake = Math.max(0, (this.shake || 0) - dt * 4); this.place(); if (this.shake) this.board.rotation.x -= Math.sin(this.shake * 22) * this.shake * .06;
     this.lamp.material.color.setScalar(this.dazed ? 2.6 : .08);
   }
-  struck(n) { this.hp -= n; this.shake = 1; if (this.hp <= 0) { this.dead = true; this.back = 2.2; } }
+  take(n) { this.hp -= n; this.shake = 1; if (this.hp <= 0) { this.dead = true; this.back = 2.2; } }
   remove() { this.g.removeFromParent(); }
 }

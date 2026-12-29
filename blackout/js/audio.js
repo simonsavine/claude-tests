@@ -43,13 +43,13 @@ const Sound = {
       this.bank = {}; for (const k in this.takes) this.bank[k] = this.takes[k].map(t => { const q = a.createBuffer(t.length, t[0].length, RATE); t.forEach((d, i) => q.copyToChannel(d, i)); return q; });
       this.said = {}; this.voices(this.tongue || 'en');
       const L = a.sampleRate * 1.1, ir = a.createBuffer(2, L, a.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / a.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (.55 * Math.exp(-t * 3) + .06); q[i] = lp * (Math.exp(-t * 9) + .16 * Math.exp(-t * 3.4)); } }
-      this.room = a.createConvolver(); this.room.buffer = ir; const g = a.createGain(); g.gain.value = .9; this.room.connect(g).connect(this.muffle);
+      this.room = a.createConvolver(); this.room.buffer = ir; const g = a.createGain(); g.gain.value = .9; this.echo = g; this.room.connect(g).connect(this.muffle);
       const hum = this.loop('lowpass', 130, .16), wind = this.loop('bandpass', 420, .018), lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .012; lfo.connect(lg).connect(wind.gain); lfo.start(); this.heart = 0;
     } catch { this.ctx = null; }
   },
   voices(lang) { // one set of spoken lines per language, unpacked the first time it is wanted
     this.tongue = lang; const V = lang === 'fr' ? typeof VOICES_FR === 'undefined' ? null : VOICES_FR : VOICES, a = this.ctx; if (!a) return; this.sets ||= {}; if (!V) { this.lines = {}; return; }
-    if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; L.ready = Promise.all(Object.entries(V).flatMap(([k, T]) => T.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (L[k] ||= [])[i] = q; ok(); }, () => ok()))))); }
+    if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; L.ready = Promise.all(Object.entries({ ...V, ...VOICES_ROOF[lang] }).flatMap(([k, T]) => T.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (L[k] ||= [])[i] = q; ok(); }, () => ok()))))); }
     this.lines = this.sets[lang]; this.ready = this.lines.ready;
   },
   loop(type, f, vol) { const a = this.ctx, s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.white; s.loop = true; q.type = type; q.frequency.value = f; g.gain.value = vol; s.connect(q).connect(g).connect(this.muffle); s.start(); return g; },
@@ -87,6 +87,7 @@ const Sound = {
     if (name === 'cloth') { o = this.from(null, .05); H(o, 'bandpass', 900, 1500, .16, .05); }
     if (name === 'latch') { o = this.from(at, .35, wall); H(o, 'bandpass', 1900, 1300, .04, .7, 0, 3); T(o, 'triangle', 420, 260, .06, .2, .01); }
     if (name === 'breaker') { o = this.from(at, .5, wall); H(o, 'bandpass', 1300, 700, .05, .9, 0, 2); T(o, 'square', 150, 70, .07, .16, .005); T(o, 'sine', 58, 40, .5, .2, .03); }
+    if (name === 'starter') { o = this.from(at, .4, wall); for (let i = 0; i < 6; i++) { H(o, 'lowpass', 420, 160, .13, 1.1, i * .17); T(o, 'sawtooth', 74, 58, .13, .16, i * .17); } T(o, 'sawtooth', 38, 98, .7, .3, 1.02); H(o, 'lowpass', 240, 700, .7, .9, 1.02); }
     if (name === 'gate') { o = this.from(at, .5, wall); for (let i = 0; i < 16; i++) H(o, 'bandpass', 2400 + Math.random() * 2200, 1500, .03, .3 * (1 - i / 22), i * .05 + Math.random() * .02, 9); T(o, 'triangle', 310, 190, .18, .22, .84); H(o, 'bandpass', 900, 500, .12, .8, .84, 3); }
     if (name === 'keys') { o = this.from(at, .3, wall); for (let i = 0; i < 7; i++) T(o, 'triangle', 3100 + Math.random() * 2600, 2800, .06, .05, i * .045 + Math.random() * .02); }
     if (name === 'creak') { o = this.from(at, .35, wall); for (let i = 0; i < 9; i++) T(o, 'sawtooth', 190 + i * 14 + Math.random() * 60, 180 + i * 16, .05, .035, .06 + i * .045 + Math.random() * .02); H(o, 'lowpass', 300, 160, .5, .2); }
@@ -102,6 +103,11 @@ const Sound = {
     if (name === 'bang') { o = this.from(at, .9, wall, this.loud); this.take(o, 'rifle', wall ? 1.6 : 2.4); H(o, 'lowpass', 2600, 120, .5, wall ? .9 : 1.5); T(o, 'sine', 90, 34, .4, 1.2); }
     if (name === 'ringing') { o = this.from(null, 0, false, this.out); T(o, 'sine', 4180, 4170, wall, .05); T(o, 'sine', 6230, 6220, wall * .7, .02); } // here `wall` is how long it lasts
     if (name === 'bash') { o = this.from(at, .5, wall); H(o, 'lowpass', 700, 110, .16, 1.8); T(o, 'sine', 130, 48, .2, 1); H(o, 'bandpass', 1900, 800, .09, .9, .01, 1.5); }
+    // Hit marks are sounds in your own ear, not in the room: a dry tick, a bright one for the head, a dull one for armour, and two notes for a man down.
+    if (name === 'markhit') { o = this.from(null, 0); H(o, 'bandpass', 3400, 2300, .028, .5, 0, 2); T(o, 'square', 1250, 820, .03, .07); }
+    if (name === 'markhead') { o = this.from(null, 0); H(o, 'bandpass', 5200, 3600, .03, .5, 0, 2); T(o, 'triangle', 2350, 2300, .13, .24); T(o, 'sine', 3520, 3480, .1, .1); }
+    if (name === 'markplate') { o = this.from(null, 0); H(o, 'bandpass', 1500, 900, .04, .5, 0, 3); T(o, 'triangle', 640, 520, .08, .22); }
+    if (name === 'markdown' || name === 'markdownhead') { o = this.from(null, 0); H(o, 'lowpass', 1500, 300, .07, .6); T(o, 'triangle', 740, 720, .09, .26); T(o, 'triangle', 495, 480, .2, .3, .075); if (name === 'markdownhead') T(o, 'sine', 2960, 2920, .3, .13, .02); }
     if (name === 'radio') { o = this.from(null, 0); H(o, 'bandpass', 2400, 2000, .09, .14, 0, 1); }
   },
   tick(dt, hp) { // hurt: the world goes dull and you hear your own heart

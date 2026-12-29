@@ -7,7 +7,10 @@ const MISSION = [
   { storey: 4, men: 2, stairs: true, bold: .4, skill: 1, harm: .85, goal: 'Find the key to the top floor. The caretaker kept it in flat 16.', radio: ['The next gate is locked. The caretaker in sixteen has the key.', 'radio_gate'], hint: ['They have a generator running. The fuse box is in the corridor.', 'radio_fuse'],
     more: ['One down. There are more in there.', 'radio_more'], clear: ['That flat is clear.', 'radio_clear'] },
   { storey: 5, men: 3, hide: 'Witness', bold: .6, skill: 1, harm: .8, goal: 'Stop the gunmen. Find the witness in flat 20.', radio: ['Top floor. They have the witness in twenty, and they will shoot through the walls.', 'radio_top'],
-    more: ['One down. There are more in there.', 'radio_more'], clear: ['That flat is clear.', 'radio_clear'], ask: ['I saw everything. Get me out of here.', 'witness'], out: 'Get the witness to the stairs.' }
+    more: ['One down. There are more in there.', 'radio_more'], clear: ['That flat is clear.', 'radio_clear'], ask: ['I saw everything. Get me out of here.', 'witness'], out: 'Get the witness to the stairs.', up: 'Take the witness up to the roof.', leave: ['They\'ve taken the floors below you. Go up. We\'re sending a helicopter to the roof.', 'radio_roof'] },
+  // The roof. escort: who arrives with you. seen, fire, below, over: the radio, as it happens.
+  { storey: 6, men: 3, escort: 'Witness', bold: .3, skill: .95, harm: .8, goal: 'Cross the roof. Start the generator, behind the lift housing.', radio: ['The helicopter can\'t find you in the dark. Start the generator, behind the lift housing.', 'radio_genny'], hold: 'Hold the roof. Helicopter in {t}',
+    seen: ['We see your light. One minute out. They\'ll have seen it too.', 'radio_seen'], fire: ['They\'re on the fire stairs. Far corner.', 'radio_fire'], below: ['More on the main stairs, by the red door.', 'radio_below'], over: ['We\'re over you. Bring the witness into the light.', 'radio_over'], out: 'Bring the witness into the light.' }
 ];
 // Hold out: no way up and nobody to find. They come for you, and each wave is a little bigger and sharper than the last.
 const HOLD = { bold: .45, skill: .95, harm: .75, goal: 'Hold the flat. They are on their way up.', radio: ['They know which flat you\'re in. Help is a long way off. Hold on.', 'radio_hold'],
@@ -19,7 +22,7 @@ const ENDS = {
   gaveUp: ['You shot a man who had given up', 'His hands were up and his rifle was on the floor. Once a man gives up, leave him be.'],
   lost: { Neighbour: ['Your neighbour was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'], Witness: ['The witness was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'] },
   shot: { Neighbour: 'You shot your neighbour', Witness: 'You shot the witness' }, phone: 'It was a phone in that hand. Take the extra half second to look.', empty: 'They were unarmed. Take the extra half second to look.',
-  won: 'The witness is safe', mercy: 'Three floors, and nobody had to die.', all: 'Nobody in the building is armed any more.', some: 'Some of them got away, but they will not find the witness.'
+  won: 'The witness is safe', mercy: 'Three floors and a rooftop, and nobody had to die.', all: 'Nobody in the building is armed any more.', some: 'Some of them got away, but they will not find the witness.'
 };
 const TIPS = {
   touch: ['He saw your torch first. Tap Torch at the top to switch it off.', 'He stops to reload after a few bursts. That is your chance.', 'Shout before he sees you. Caught by surprise, he may give up.', 'Come up behind him, crouched and with your torch off, and you can take him down quietly.', 'Doors open quietly if you walk into them crouched.', 'Thin walls don\'t stop bullets. Keep moving once they know where you are.', 'Cut the power at the fuse box. One of them will come to fix it.', 'Take a rifle from a gunman who is down. Hold Fire and it keeps firing.', 'Throw a flashbang before you go in, and look away. He can\'t shoot while he can\'t see.', 'Run at a closed door and you burst through it. Anyone right behind it is knocked back.'],
@@ -35,6 +38,6 @@ const RULES = [
   { name: 'Weak torch', text: 'Your batteries are nearly flat.', torch: .3 },
   { name: 'One more of them', text: 'There is an extra gunman in every flat.', men: 1 },
   { name: 'Every hit counts', text: 'Bullets do twice the damage, theirs and yours.', hurt: 2 },
-  { name: 'Against the clock', text: 'You have five minutes to get the witness out.', limit: 300 }
+  { name: 'Against the clock', text: 'You have seven minutes to get the witness out.', limit: 420 }
 ];
 const LATE = ['You ran out of time', 'The rest of them reached the building before you got out.'];

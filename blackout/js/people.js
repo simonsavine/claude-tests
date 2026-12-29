@@ -166,7 +166,7 @@ function stripes(o, c) { // knitted-in bands, worked out for each pixel so the e
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;uniform vec3 band;').replace('#include <color_fragment>', `#include <color_fragment>
       {float ax=abs(vRest.x),arm=smoothstep(.185,.2,ax-max(0.,vRest.y-1.36)*.35),u=mix(1.48-vRest.y,length(vec2(ax-.18,vRest.y-1.44)),step(.5,arm)),q=fract(u*11.),w=fwidth(u)*11.+.02,on=smoothstep(0.,w,q)*(1.-smoothstep(.42,.42+w,q));
-      on*=mix(step(1.,vRest.y)*step(vRest.y,1.47),step(u,.5),step(.5,arm));diffuseColor.rgb*=mix(vec3(1.),band,on);}`); }; m.customProgramCacheKey = () => 'stripes'; return m;
+      on*=mix(step(1.,vRest.y)*step(vRest.y,1.47),step(u,.5),step(.5,arm));diffuseColor.rgb*=mix(vec3(1.),band,on);}`); }; m.customProgramCacheKey = () => 'stripes'; return Rich.rim(m);
 }
 const MOULDS = {}; // each look is moulded once, then reused, so a restart is instant
 class Person {
@@ -238,7 +238,7 @@ class Person {
   vel() { return v3(this.move.x, 0, this.move.z).applyAxisAngle(v3(0, 1, 0), this.yaw).multiplyScalar(1 / 90); }
   fall(dt) {
     const L = this.limp; L.t += dt; if (L.t > 6) return; L.acc += Math.min(dt, .05);
-    const low = ground(this.J.neck.x, this.J.neck.z, this.J.neck.y), S = (this.J.neck.z > WELL.z0 - .7 ? [...L.flat.solids, ...SHAFT.solids] : L.flat.solids).filter(s => s.kind !== 'glass' && s.kind !== 'floor' && (s.kind !== 'step' || s.ghost) && !('off' in s) && !(s.y0 > low + 2) && s.y1 > low && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
+    const low = ground(this.J.neck.x, this.J.neck.z, this.J.neck.y), S = (this.J.neck.z > WELL.z0 - .7 ? [...L.flat.solids, ...SHAFT.solids] : L.flat.solids).filter(s => s.kind !== 'glass' && s.kind !== 'floor' && !s.soft && (s.kind !== 'step' || s.ghost) && !('off' in s) && !(s.y0 > low + 2) && s.y1 > low && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
     while (L.acc > 1 / 90) {
       L.acc -= 1 / 90; for (const q of L.pts) { const v = q.p.clone().sub(q.o).multiplyScalar(.988); q.o.copy(q.p); q.p.add(v); q.p.y -= 9.8 / 8100; }
       for (let i = 0; i < 10; i++) {

@@ -1,9 +1,9 @@
 // The interface: the Settings and Controls pages, the menu cards, and what the screen tells you during a run.
-// main.js calls UI.screen() when a menu opens, UI.hit() when your shot lands, and UI.frame() once a frame. Looks are in css/ui.css.
+// main.js calls UI.screen() when a menu opens, and UI.frame() once a frame. Looks are in css/ui.css. Hit marks and health bars are in hits.js.
 const UI = (() => {
   const $ = id => document.getElementById(id), KEY = 'blackout-1-ui', HTML = document.documentElement;
-  // What the player can change here. told: they have played, so the menu can skip the story. health, marks, seen and way switch one part of the display off each.
-  const set = { aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, seen: true, way: true };
+  // What the player can change here. told: they have played, so the menu can skip the story. health, marks, bars, seen and way switch one part of the display off each. rich: the fuller picture, drawn by rich.js.
+  const set = { bright: 100, aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, bars: true, seen: true, way: true, rich: true };
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in set) if (typeof s[k] === typeof set[k]) set[k] = s[k]; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} };
   const write = (el, t) => { if (el.textContent !== t) el.textContent = t; }, flag = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
@@ -12,10 +12,10 @@ const UI = (() => {
   function apply() {
     const fit = Math.min(set.size / 100, Math.max(.8, (HTML.clientHeight - 100) / 240)); // big buttons must still leave room for Torch and Pause above them
     HTML.style.setProperty('--k', fit.toFixed(3)); HTML.style.setProperty('--o', set.show / 100); HTML.classList.toggle('lefty', set.lefty);
-    for (const id of ['aim', 'size', 'show']) $('s_' + id).value = set[id];
+    for (const id of ['bright', 'aim', 'size', 'show']) $('s_' + id).value = set[id];
     for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-checked', set[b.dataset.set]);
   }
-  for (const id of ['aim', 'size', 'show']) $('s_' + id).oninput = e => { set[id] = +e.target.value; apply(); save(); };
+  for (const id of ['bright', 'aim', 'size', 'show']) $('s_' + id).oninput = e => { set[id] = +e.target.value; apply(); save(); };
   for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { set[b.dataset.set] = !set[b.dataset.set]; apply(); save(); };
   addEventListener('resize', apply); apply();
 
@@ -32,16 +32,12 @@ const UI = (() => {
   }
 
   // ---- during a run
-  $('hud').insertAdjacentHTML('beforeend', '<div id="hp" role="img"><i></i></div><div id="mark"><i></i><i></i><i></i><i></i></div><div id="eyes"></div><div id="way"><i></i><span></span></div>');
+  $('hud').insertAdjacentHTML('beforeend', '<div id="eyes"></div><div id="way"><i></i><span></span></div>');
   $('ammo').insertAdjacentHTML('beforeend', '<u id="rounds"></u>');
-  const arcs = []; let G = null, marked = 0, kind = '', full = 0, wayOn = 0;
-  function hit(what) { if (!set.marks) return; if (marked > 0 && kind === 'down' && what !== 'down') return; kind = what; marked = what === 'down' ? .55 : .3; const m = $('mark'); m.className = what; m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; }
+  const arcs = []; let G = null, wayOn = 0;
 
   function frame(dt, g, cam, floor, hold) {
-    if (g !== G) { G = g; marked = full = wayOn = 0; } const p = G.player;
-    marked = Math.max(0, marked - dt); $('mark').style.opacity = Math.min(1, marked * 8);
-    // Health: only on screen while you are hurt, and for a moment after you have recovered.
-    full = p.hp < 99.5 ? 1.6 : full - dt; const h = $('hp'); h.style.opacity = set.health && full > 0 ? Math.min(1, full * 2) : 0; h.style.setProperty('--hp', Math.max(0, p.hp / 100).toFixed(3)); flag(h, 'low', p.hp < 35); h.setAttribute('aria-label', `${T('Health')} ${Math.round(p.hp)}`);
+    if (g !== G) { G = g; wayOn = 0; } const p = G.player;
     ammo(p); eyes(dt, p); way(dt, p, cam, floor, hold);
   }
   function ammo(p) { // a line of rounds under the count, which fills as you reload
@@ -67,5 +63,5 @@ const UI = (() => {
     const side = Math.min(150, W * .22), px = (x + 1) / 2 * W, qx = Math.max(side, Math.min(W - side - (W > H ? 130 : 0), px)), qy = Math.max(H * .3, Math.min(H * .55, (1 - y) / 2 * H)), off = px < qx - 1 ? 'left' : px > qx + 1 ? 'right' : '';
     el.style.transform = `translate(${qx.toFixed(1)}px,${qy.toFixed(1)}px)`; if (el.className !== off) el.className = off; write(el.lastElementChild, `${Math.round(d)}\u00a0m`);
   }
-  return { set, screen, page, hit, frame };
+  return { set, screen, page, frame };
 })();
