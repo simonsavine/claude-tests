@@ -97,6 +97,11 @@ const Sound = {
     if (name === 'lift') { o = this.from(at, .3, wall); H(o, 'lowpass', 150, 140, .75, .5); T(o, 'sawtooth', 52, 51, .75, .035); T(o, 'sine', 104, 103, .75, .12); }
     if (name === 'ding') { o = this.from(at, .45, wall); T(o, 'sine', 1319, 1317, 1.1, .3); T(o, 'sine', 2640, 2636, .5, .07); T(o, 'sine', 1047, 1045, 1.5, .28, .34); }
     if (name === 'liftdoor') { o = this.from(at, .35, wall); H(o, 'lowpass', 500, 900, 1.1, .35); H(o, 'bandpass', 1500, 900, .06, .5, 1.15, 2); T(o, 'triangle', 150, 90, .12, .4, 1.15); }
+    // Hit marks are sounds in your own ear, not in the room: a dry tick, a bright one for the head, a dull one for armour, and two notes for a man down.
+    if (name === 'markhit') { o = this.from(null, 0); H(o, 'bandpass', 3400, 2300, .028, .5, 0, 2); T(o, 'square', 1250, 820, .03, .07); }
+    if (name === 'markhead') { o = this.from(null, 0); H(o, 'bandpass', 5200, 3600, .03, .5, 0, 2); T(o, 'triangle', 2350, 2300, .13, .24); T(o, 'sine', 3520, 3480, .1, .1); }
+    if (name === 'markplate') { o = this.from(null, 0); H(o, 'bandpass', 1500, 900, .04, .5, 0, 3); T(o, 'triangle', 640, 520, .08, .22); }
+    if (name === 'markdown' || name === 'markdownhead') { o = this.from(null, 0); H(o, 'lowpass', 1500, 300, .07, .6); T(o, 'triangle', 740, 720, .09, .26); T(o, 'triangle', 495, 480, .2, .3, .075); if (name === 'markdownhead') T(o, 'sine', 2960, 2920, .3, .13, .02); }
     if (name === 'radio') { o = this.from(null, 0); H(o, 'bandpass', 2400, 2000, .09, .14, 0, 1); }
   },
   tick(dt, hp) { // hurt: the world goes dull and you hear your own heart

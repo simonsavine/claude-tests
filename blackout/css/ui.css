@@ -41,13 +41,6 @@
 @media(min-width:760px){#panel #pControls .keys{grid-template-columns:auto 1fr auto 1fr}}
 
 /* ---- during a run */
-#hp{position:absolute;left:100px;top:22px;width:92px;height:12px;border-radius:2px;background:#0008;box-shadow:0 0 0 1px #ece8dd59;opacity:0;overflow:hidden}
-#hp i{position:absolute;inset:0;background:var(--ink);transform-origin:0 0;transform:scaleX(var(--hp,1))}#hp.low i{background:var(--red)}
-#mark{position:absolute;left:50%;top:50%;opacity:0;animation:struck .18s ease-out}@keyframes struck{0%{transform:scale(1.7)}100%{transform:none}}
-#mark i{position:absolute;left:-1.25px;top:-20px;width:2.5px;height:10px;background:#fff;box-shadow:0 0 3px #000;transform-origin:1.25px 20px}
-#mark i:nth-child(1){transform:rotate(45deg)}#mark i:nth-child(2){transform:rotate(135deg)}#mark i:nth-child(3){transform:rotate(225deg)}#mark i:nth-child(4){transform:rotate(315deg)}
-#mark.down i{background:var(--red);height:14px;top:-25px;transform-origin:1.25px 25px;width:3px}
-#mark.plate i{background:#8fb4cc;height:5px}
 #eyes{position:absolute;left:50%;top:50%}#eyes i{position:absolute;width:0;height:0}
 #eyes i::after{content:"";position:absolute;left:calc(var(--w)/-2);top:-92px;width:var(--w);height:12px;border-top:5px solid var(--amber);border-radius:50%;filter:drop-shadow(0 0 2px #000)}
 #eyes i.sure::after{border-color:var(--red);border-top-width:7px}
@@ -61,7 +54,6 @@
 /* ---- thumb buttons: size, see-through, left-handed */
 @media(pointer:coarse){
 #panel{padding:max(14px,env(safe-area-inset-top)) max(5vw,20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(5vw,20px,env(safe-area-inset-left))}
-#hp{left:calc(var(--l) + 80px);top:calc(var(--t) + 10px)}
 #pad,#hud{--w:calc(clamp(136px,19vw,176px)*var(--k))}
 #pad #bFire{height:calc(112px*var(--k))}#pad #bAim{height:calc(112px*var(--k));width:calc(72px*var(--k))}
 #pad #bCrouch{height:calc(56px*var(--k));bottom:calc(var(--b) + 112px*var(--k) + 8px)}
@@ -76,7 +68,7 @@
 .lefty #move{inset:0 0 0 54%}.lefty #look{inset:0 46% 0 0}
 .lefty #pad #bFire,.lefty #pad #bCrouch,.lefty #ammo,.lefty #pad #bPause{right:auto;left:var(--l)}
 .lefty #pad #bAim{right:auto;left:calc(var(--l) + var(--w) + 8px)}.lefty #pad #bTorch{right:auto;left:calc(var(--l) + 54px)}
-.lefty #time{left:auto;right:var(--r)}.lefty #goal{left:auto;right:var(--r);text-align:right}.lefty #hp{left:auto;right:calc(var(--r) + 80px)}
+.lefty #time{left:auto;right:var(--r)}.lefty #goal{left:auto;right:var(--r);text-align:right}
 .lefty #say{left:57%}.lefty #hMove{left:auto;right:calc(var(--r) + 8px)}.lefty #hLook{right:auto;left:calc(var(--l) + var(--w) + 24px)}
 }
 @media(pointer:coarse) and (orientation:portrait){#pad #bAct{bottom:calc(var(--b) + 235px*var(--k) + 20px)}#hLook{bottom:calc(var(--b) + 235px*var(--k) + 14px)}.lefty #say{left:50%}.lefty #hLook{left:var(--l)}}
@@ -85,6 +77,6 @@
 [data-mode=title] .card:not(#cMission){display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
 [data-mode=title] .card:not(#cMission)>*{grid-column:1}[data-mode=title] .card:not(#cMission) div{grid-column:2;grid-row:1/4;padding:0;margin:0}
 [data-mode=title] .card:not(#cMission) button{max-width:36vw}
-#hp{width:62px}:lang(fr) #ammo{gap:4px}:lang(fr) #ammo em{margin:0;font-size:13px}}
+:lang(fr) #ammo{gap:4px}:lang(fr) #ammo em{margin:0;font-size:13px}}
 @media(max-height:460px){#panel>*+*{margin-top:9px}#panel h1{font-size:32px;padding:0}[data-mode=title] .card{padding:10px 12px 12px;gap:2px}[data-mode=title] .card p{font-size:15px}[data-mode=title] .card button{padding:8px;font-size:17px}[data-mode=title] #text{font-size:15.5px;line-height:1.35}#panel #pControls .keys{font-size:15.5px;gap:5px 14px}.set{min-height:43px}}
-@media(prefers-reduced-motion:reduce){#mark,#ammo.low em{animation:none}}
+@media(prefers-reduced-motion:reduce){#ammo.low em{animation:none}}

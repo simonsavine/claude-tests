@@ -1,0 +1,35 @@
+/* The mark when a shot lands, the bar over a gunman you have hit, and your own health. The code is in js/hits.js. */
+:root{--gold:#ffcf5a;--steel:#9cc9e8;--hot:#ff4a30}
+
+/* ---- the mark. Each arm has a dark edge, so it shows on a lit wall as well as in the dark */
+#mark{position:absolute;left:50%;top:50%;opacity:0;--c:#fff;--in:9px;--long:13px;--thick:3px;animation:struck .2s cubic-bezier(.2,1.6,.4,1)}
+@keyframes struck{0%{transform:scale(calc(1.9*var(--grow,1)))}100%{transform:scale(var(--grow,1))}}
+#mark i{position:absolute;left:calc(var(--thick)/-2);top:calc((var(--in) + var(--long))*-1);width:var(--thick);height:var(--long);border-radius:1px;background:var(--c);box-shadow:0 0 0 1.5px #000b,0 0 9px var(--c);transform-origin:50% calc(var(--in) + var(--long))}
+#mark i:nth-of-type(1){transform:rotate(45deg)}#mark i:nth-of-type(2){transform:rotate(135deg)}#mark i:nth-of-type(3){transform:rotate(225deg)}#mark i:nth-of-type(4){transform:rotate(315deg)}
+#mark s{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--c);opacity:0}
+#mark.head{--c:var(--gold);--long:17px;--thick:3.5px}
+#mark.plate{--c:var(--steel);--long:6px;--thick:7px;--in:13px}
+#mark.down{--c:var(--hot);--long:21px;--thick:4.5px;--in:8px}
+#mark.head s{animation:ring .32s ease-out}#mark.down s{animation:ring .5s ease-out}
+#mark.skull s{border-color:var(--gold);border-width:4px}
+@keyframes ring{0%{transform:scale(.35);opacity:1}100%{transform:scale(1.55);opacity:0}}
+
+/* ---- gunmen */
+#foes>div{position:absolute;left:0;top:0;height:7px;border-radius:2px;background:#000a;box-shadow:0 0 0 1.5px #000c;overflow:hidden;will-change:transform}
+#foes u,#foes i,#hp u,#hp i{position:absolute;inset:0;transform-origin:0 0}
+#foes u{background:#fff;transform:scaleX(var(--was,1))}#foes i{background:#e8573d;transform:scaleX(var(--hp,1))}
+#foes .low i{background:var(--hot)}#foes .struck i{background:#fff}
+#foes .plate{height:9px;box-shadow:0 0 0 1.5px #000c,0 0 0 3px var(--steel)}
+
+/* ---- you */
+#hp{position:absolute;left:100px;top:19px;width:150px;height:18px;border-radius:3px;background:#0009;box-shadow:0 0 0 1px #ece8dd66;overflow:hidden;transition:opacity .5s}
+#hp.full{opacity:.62}
+#hp u{background:var(--hot);transform:scaleX(var(--was,1))}#hp i{background:var(--ink);transform:scaleX(var(--hp,1))}
+#hp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(25% - 2px),#000a calc(25% - 2px) 25%)}
+#hp b{position:absolute;right:6px;top:0;z-index:1;font-size:14px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+#hp.low i{background:var(--hot)}#hp.low{box-shadow:0 0 0 2px var(--hot);animation:beat .8s infinite}@keyframes beat{50%{box-shadow:0 0 0 2px var(--hot),0 0 14px var(--hot)}}
+#hp.mend i{background:#9fd6a4}
+#hp.hit{animation:jolt .22s}@keyframes jolt{25%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
+@media(pointer:coarse){#hp{left:calc(var(--l) + 78px);top:calc(var(--t) + 7px)}.lefty #hp{left:auto;right:calc(var(--r) + 78px)}}
+@media(orientation:portrait) and (max-width:700px){#hp{width:96px}}
+@media(prefers-reduced-motion:reduce){#mark,#mark s,#hp.low,#hp.hit{animation:none}}
