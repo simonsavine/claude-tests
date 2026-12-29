@@ -68,7 +68,7 @@
     G.power = on; const at = { x: METER.x, z: METER.z }; G.sound('breaker', at); if (on || G.over) return; const men = G.gunmen.filter(m => !m.down && !m.away && ['patrol', 'listen'].includes(m.state)).sort((a, b) => dist(a.p.pos, at) - dist(b.p.pos, at)); men[0]?.fix();
   }
   function beamSeenBy(m) { const b = G.beam; return b && m.sees({ x: b.x, y: b.y, z: b.z }) && Math.abs(wrap(yawTo(m.p.pos, b) - m.p.yaw)) < 1.2 && dist(b, m.p.pos) < 5; }
-  function openDoor(d, by, range, quiet) { d.target = d.target ? 0 : 1; d.speed = quiet ? 1.1 : 2.6; const at = d.axis === 'x' ? { x: d.at, z: (d.a + d.b) / 2 } : { x: (d.a + d.b) / 2, z: d.at }; if (d.target) G.sound('latch', at); if (!quiet) G.sound('creak', at); if (by === P()) for (const m of people()) m.hear(at, quiet ? 2.6 : 7.5, 'door'); }
+  function openDoor(d, by, range, quiet) { d.target = d.target ? 0 : 1; d.waits = by === P() ? Math.sign((d.axis === 'x' ? by.x : by.z) - d.at) : 0; d.speed = quiet ? 1.1 : 2.6; const at = d.axis === 'x' ? { x: d.at, z: (d.a + d.b) / 2 } : { x: (d.a + d.b) / 2, z: d.at }; if (d.target) G.sound('latch', at); if (!quiet) G.sound('creak', at); if (by === P()) for (const m of people()) m.hear(at, quiet ? 2.6 : 7.5, 'door'); }
 
   // ---- bullets
   function bullet(o, d, power, from) { // walk the shot through everything in its way
@@ -132,8 +132,8 @@
     const g = () => (Math.random() + Math.random() - 1) * sp * .4, bent = n.dir.clone().add(V(g(), g(), g())).normalize(); const N = G.neighbour; return N && !N.gone && (N.p.hit(o, d) || N.p.hit(o, bent)) ? d : bent;
   }
   function handsFree(dt, wx, wz) { // on a phone, doors open when you walk into them: gently if you are crouched
-    const p = P(); if (G.over || Math.hypot(wx, wz) < .3) { p.shove = p.heave = 0; return; }
-    const d = touch && Math.abs(p.y) < .5 && flat.doors.find(d => { if (d.target || d.open > .02) return false; const q = d.solid, x = clamp(p.x, q.x0, q.x1) - p.x, z = clamp(p.z, q.z0, q.z1) - p.z, l = Math.hypot(x, z) || 1; return l < .32 && (x * wx + z * wz) / l > .35; });
+    const p = P(); if (G.over || Math.hypot(wx, wz) < .05) { p.shove = p.heave = 0; return; }
+    const d = touch && Math.abs(p.y) < .5 && flat.doors.find(d => { if (d.target || d.open > .02) return false; const q = d.solid, x = clamp(p.x, q.x0, q.x1) - p.x, z = clamp(p.z, q.z0, q.z1) - p.z, l = Math.hypot(x, z) || 1; return l < .32 && (x * wx + z * wz) / l / Math.hypot(wx, wz) > .35; });
     // Walk into an open door from behind and it swings shut, so it can never pen you into a corner.
     const back = !d && Math.abs(p.y) < .5 && flat.doors.find(d => { if (!d.target || d.open < 1 || !d.firm) return false; const q = d.solid, x = clamp(p.x, q.x0, q.x1) - p.x, z = clamp(p.z, q.z0, q.z1) - p.z, l = Math.hypot(x, z) || 1, w = Math.hypot(wx, wz), to = (d.a + d.b) / 2 - (d.axis === 'x' ? (q.z0 + q.z1) / 2 : (q.x0 + q.x1) / 2), push = (d.axis === 'x' ? wz : wx) / w; return l < .32 && (x * wx + z * wz) / l / w > .6 && push * Math.sign(to) > .6; });
     p.heave = back ? (p.heave || 0) + dt : 0; if (p.heave > .3) { p.heave = 0; openDoor(back, p, 0, p.crouch > .5); }
@@ -160,7 +160,8 @@
     const him = behind(); if (him) return { quiet: him, text: 'Take him down' };
     const p = P(), e = eye(), f = V(0, 0, -1).applyQuaternion(cam.quaternion), n = G.neighbour, aimed = (x, y, z, near, k) => { const v = V(x - e.x, y - e.y, z - e.z), l = v.length(); return l < near && v.dot(f) > l * k && clear(flat, e, { x, y, z }); }; if (n && !n.out && !n.dead && (floor ? !G.gunmen.some(m => !m.down && !m.away && m.state === 'fight') : G.gunmen.some(m => m.down)) && dist(p, n.p.pos) < 1.9 && clear(flat, e, n.eye())) return { rescue: true, text: 'Get them out' };
     if (PLAN.key && G.stage === 'key' && aimed(PLAN.key.x, 1.55, PLAN.key.z - .12, 1.5, .86)) return { take: true, text: 'Take the key' };
-    if (inWell(p) && p.x < -.9 && Math.abs(p.y) < .5 && f.z > .4 && !well.gates.up.target) return { text: G.stage === 'key' ? 'You need the caretaker\'s key' : n && !n.out ? 'Find your neighbour first' : n && !together() ? 'Your neighbour isn\'t with you' : '' };
+    if (inWell(p) && p.x < -.9 && Math.abs(p.y) < .5 && f.z > .4 && !well.gates.up.target) return { text: G.stage === 'key' ? 'You need the caretaker\'s key' : n && !n.out ? n.who === 'Witness' ? 'Find the witness first' : 'Find your neighbour first' : n && !together() ? n.who === 'Witness' ? 'The witness isn\'t with you' : 'Your neighbour isn\'t with you' : G.hold ? 'This gate is locked' : '' };
+    if (inWell(p) && p.x > -.9 && Math.abs(p.y) < .5 && f.z > .4 && !well.gates.down.target) return { text: 'This gate is locked' };
     if (n && n.out && !n.leaving && !n.dead && dist(p, n.p.pos) < 2.3) { const h = n.eye(), v = V(h.x - e.x, (h.y - e.y) * .4, h.z - e.z).normalize(); if (v.x * f.x + v.z * f.z > .9 * Math.hypot(f.x, f.z) * Math.hypot(v.x, v.z) && clear(flat, e, h)) return n.does === 'stay' ? { order: 'follow', text: 'Follow me' } : { order: 'stay', text: 'Wait here' }; }
     if (Math.abs(p.y) < .5 && aimed(METER.x - .15, 1.35, METER.z, 1.25, .84)) return G.rule.blown ? { text: 'The fuse box is burnt out' } : { fuse: true, text: G.power ? 'Cut the power' : 'Restore the power' };
     const call = inSights() ? { shout: true, text: 'Hands up!' } : null; if (touch && call) return call;
@@ -174,7 +175,8 @@
     const p = P(), N = G.neighbour, M = brief(), up = well.gates.up, red = flat.doors.find(d => d.id === 'stairs'), radio = (...a) => { Sound.play('radio'); G.say('Radio', ...a); };
     if (!G.landed && p.y > -.04 && p.z < 10.85) { land(); radio(...M.radio); }
     if (M.hint && !G.hinted && !G.rule.blown && G.landed && !inWell(p)) { G.hintAt ||= G.t + 1.5; if (G.t > G.hintAt) { G.hinted = true; if (G.stage === 'key' && G.gunmen.every(m => m.state !== 'fight')) radio(...M.hint); } }
-    if (red.target && red.open === 1 && !people().some(m => !m.dead && dist(m.p.pos, { x: -1, z: 9.7 }) < 1.25) && Math.hypot(p.x + 1, p.z - 9.7) > 1.25) { red.target = 0; red.speed = 1.6; G.sound('creak', { x: -1, z: 9.5 }); } // fire doors shut themselves
+    const wait = red.waits && red.waits === Math.sign(p.z - red.at) ? 2.4 : 1.25; // it waits for you while you are still on the side you opened it from: further than you can reach it
+    if (red.target && red.open === 1 && !people().some(m => !m.dead && dist(m.p.pos, { x: -1, z: 9.7 }) < 1.25) && Math.hypot(p.x + 1, p.z - 9.7) > wait) { red.target = 0; red.speed = 1.6; G.sound('creak', { x: -1, z: 9.5 }); } // fire doors shut themselves
     for (const m of G.gunmen) if (m.down && !m.looted && !m.away && Math.abs(m.p.pos.y - p.y) < 1 && Math.min(dist(p, m.p.J.neck), dist(p, m.rifle.g.position)) < .9) { m.looted = true; p.spare = G.hold ? Math.max(p.spare, Math.min(HOLD.most, p.spare + MAG)) : p.spare + MAG; Sound.play('magin'); hud(); $('spare').classList.remove('got'); void $('spare').offsetWidth; $('spare').classList.add('got'); } // he had a magazine that fits your pistol
     if (G.hold) return waves(dt);
     if (N?.out && !N.leaving && !N.dead && inWell(p) && N.p.pos.z > 8.2 && Math.abs(N.p.pos.y) < .1 && together()) {
