@@ -163,12 +163,12 @@
   }
   function rack(from) { const p = P(); p.rack = from + .0001; p.racks = 0; } // work the pump. `from` skips the pause a shot needs first
   function pumping(dt) { // each half of the stroke has its own sound and thump, and the empty shell flies out as the pump hits the back
-    const p = P(), K = SHOT.rack; p.rack += dt; if (!p.racks && p.rack > K.back - .012) { p.racks = 1; Sound.play('pumpback'); buzz(24, .8); if (!p.fresh) { const r = V(1, 0, 0).applyQuaternion(cam.quaternion); view.shell(gun.g.localToWorld(V(.028, -.027, -.045)), r.multiplyScalar(2.1 + Math.random() * .6).add(V(0, 1.5 + Math.random() * .6, 0)), true); } p.fresh = false; }
-    if (p.racks === 1 && p.rack > K.home - .012) { p.racks = 2; Sound.play('pumpfwd'); buzz(34, 1); } if (p.rack > K.end) p.rack = 0;
+    const p = P(), K = SHOT.rack, from = p.rack, early = Guns.MIX.pumpback.lead; p.rack += dt; for (const [t, n] of [[K.back - early, 'pumpback'], [K.home - early, 'pumpfwd']]) if (from <= t && p.rack > t) Sound.play(n); if (!p.racks && p.rack > K.back - .012) { p.racks = 1; buzz(24, .8); if (!p.fresh) { const r = V(1, 0, 0).applyQuaternion(cam.quaternion); view.shell(gun.g.localToWorld(V(.028, -.027, -.045)), r.multiplyScalar(2.1 + Math.random() * .6).add(V(0, 1.5 + Math.random() * .6, 0)), true); } p.fresh = false; }
+    if (p.racks === 1 && p.rack > K.home - .012) { p.racks = 2; buzz(34, 1); } if (p.rack > K.end) p.rack = 0;
   }
   function loading(dt) { // the shotgun's reload: shells go in one at a time, until it is full, you run out, or you want to shoot
-    const p = P(), L = p.load, D = SHOT.load; L.t += dt; if (L.at === 'in' && L.t >= D.in) { L.at = 'loop'; L.t -= D.in; L.done = false; }
-    if (L.at === 'loop') { if (!L.done && L.t >= D.seat) { L.done = true; p.rifle++; p.shells--; Sound.play('shellin'); buzz(16, .45); hud(); } if (L.done && L.t >= D.seat + .11 && (L.stop || p.rifle >= SHOT.shells || !p.shells)) { L.at = 'out'; L.t -= D.seat + .11; } else if (L.t >= D.each) { L.t -= D.each; L.done = false; } }
+    const p = P(), L = p.load, D = SHOT.load; L.t += dt; if (L.at === 'in' && L.t >= D.in) { L.at = 'loop'; L.t -= D.in; L.done = L.heard = false; }
+    if (L.at === 'loop') { if (!L.heard && L.t >= D.seat - Guns.MIX.shellin.lead) { L.heard = true; Sound.play('shellin'); } if (!L.done && L.t >= D.seat) { L.done = true; p.rifle++; p.shells--; buzz(16, .45); hud(); } if (L.done && L.t >= D.seat + .11 && (L.stop || p.rifle >= SHOT.shells || !p.shells)) { L.at = 'out'; L.t -= D.seat + .11; } else if (L.t >= D.each) { L.t -= D.each; L.done = L.heard = false; } }
     if (L.at === 'out' && L.t >= D.out) { p.load = null; p.reload = 0; if (p.empty) { rack(SHOT.rack.grab - .04); p.fresh = true; p.wait = SHOT.rack.end - SHOT.rack.grab; } hud(); if (p.eager) { p.eager = false; mouse.fire = !p.empty; p.later = p.empty; } }
   }
   function inHands(what) { // what: 'long', a rifle you took, or 'short', your pistol
@@ -211,7 +211,7 @@
     const p = P(), u = target(), N = G.neighbour, M = brief(); if (!u || P().hit || P().toss) return; if (u.quiet) { P().hit = { m: u.quiet, t: 0 }; mouse.fire = false; Sound.play('cloth'); return; } if (u.door) openDoor(u.door, p, 0, p.crouch > .5); if (u.shout) return shout();
     if (u.rescue) { N.order('follow'); G.say(N.who, ...M.ask, N.p.pos); goal(M.out); }
     else if (u.order) { N.order(u.order); G.say(N.who, u.order === 'stay' ? 'Okay. Don\'t leave me here.' : 'Coming.', u.order === 'stay' ? 'stay' : 'coming', N.p.pos); }
-    else if (u.arm) { const m = u.arm; m.taken = true; m.rifle.g.visible = false; m.dropped = null; p.kind = m.shot ? 'shot' : 'rifle'; p.rifle = longMost(); clip(m); p.load = null; p.rack = 0; p.reload = 0; p.loaded = false; p.swap = .0001; Sound.play('cloth'); if (!m.shot) setTimeout(() => Sound.play('magin'), 330); hud(); } else if (u.start) roof.start(kit); else if (u.fuse) fuse(!G.power); else if (u.take) { flat.key.visible = false; G.stage = 'climb'; G.sound('keys', PLAN.key); goal('Take the stairs to the top floor.'); const g = G; setTimeout(() => { if (G !== g || G.over) return; Sound.play('radio'); G.say('Radio', 'That\'s the key. Somebody\'s on the stairs, coming down.', 'radio_key'); }, 900); }
+    else if (u.arm) { const m = u.arm; m.taken = true; m.rifle.g.visible = false; m.dropped = null; p.kind = m.shot ? 'shot' : 'rifle'; p.rifle = longMost(); clip(m); p.load = null; p.rack = 0; p.reload = 0; p.loaded = false; p.swap = .0001; Sound.play('cloth'); if (!m.shot) setTimeout(() => Sound.play('riflemagin'), 260); hud(); } else if (u.start) roof.start(kit); else if (u.fuse) fuse(!G.power); else if (u.take) { flat.key.visible = false; G.stage = 'climb'; G.sound('keys', PLAN.key); goal('Take the stairs to the top floor.'); const g = G; setTimeout(() => { if (G !== g || G.over) return; Sound.play('radio'); G.say('Radio', 'That\'s the key. Somebody\'s on the stairs, coming down.', 'radio_key'); }, 900); }
   }
   const together = () => G.neighbour && !G.neighbour.dead && dist(P(), G.neighbour.p.pos) < 2.8;
   function behind() { // a gunman close enough to reach who hasn't noticed you and has his back to you, or who can't see
