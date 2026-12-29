@@ -24,7 +24,7 @@ class Gunman extends Mind {
   get down() { return this.dead || !!this.gave; } // out of the fight, one way or the other
   say(k, [t, line]) { if (!this.told[k]) { this.told[k] = 1; this.g.say('Gunman', t, line, this.p.pos); } }
   hear(at, range, kind) { // sound carries further in the open than through walls
-    if (this.down) return; const d = apart(at, this.p.pos) * (this.sees({ x: at.x, y: (at.y || 0) + 1.4, z: at.z }) ? 1 : 1.35); if (d > range) return;
+    if (this.down || this.dazed > 0) return; const d = apart(at, this.p.pos) * (this.sees({ x: at.x, y: (at.y || 0) + 1.4, z: at.z }) ? 1 : 1.35); if (d > range) return;
     if ((kind === 'shot' || kind === 'shout') && this.state !== 'fight') { if (kind === 'shot' && this.state === 'hunt' && !this.blind && d < 9) this.through(at); this.last = spotOf(at); this.state = 'hunt'; this.wait = 1.2 + Math.random() + this.rank() * 4.5; this.rethink(); }
     else if (['patrol', 'listen', 'fix'].includes(this.state)) { this.last = spotOf(at); if (this.state !== 'listen') { this.wait = 1.6 + Math.random() * 1.6; this.say('hear', pick([['Who\'s there?', 'gun_who'], ['Somebody there?', 'gun_somebody']])); } this.state = 'listen'; this.rethink(); }
   }
@@ -32,13 +32,13 @@ class Gunman extends Mind {
   rethink() { this.path = []; this.route = null; this.off = false; } // a new noise means a new route
   hurt(n, dir, plate) { this.hp -= n; this.p.flinch = plate ? .4 : 1; if (!plate) { this.next = Math.max(this.next, .28); this.burst = 0; } if (this.state !== 'fight') { this.state = 'hunt'; this.last = spotOf(this.g.player); this.wait = .5; this.rethink(); } this.notice = 1; if (this.hp <= 0) this.dead = true; }
   // You shout at him to give up. His nerve is fixed for the whole run, so shouting twice changes nothing unless your position got better.
-  odds() { const P = this.g.player, off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)); return .15 + (this.state === 'fight' ? -.1 : .3) + (off > 1.4 ? .2 : 0) + (apart(P, this.p.pos) < 3.5 ? .15 : 0) + (this.g.dark(this) ? .1 : 0) + (this.reload > 0 || this.mag <= 0 ? .3 : 0) + (100 - this.hp) * .006 - (this.plate ? .2 : 0); }
+  odds() { const P = this.g.player, off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)); return .15 + (this.state === 'fight' ? -.1 : .3) + (off > 1.4 ? .2 : 0) + (apart(P, this.p.pos) < 3.5 ? .15 : 0) + (this.g.dark(this) ? .1 : 0) + (this.reload > 0 || this.mag <= 0 ? .3 : 0) + (100 - this.hp) * .006 - (this.plate ? .2 : 0) + (this.dazed > 0 ? .35 : 0); }
   challenge() {
     if (this.down || this.giving > 0) return; const P = this.g.player; if (!this.sees(this.g.eye())) return this.hear(P, 99, 'shout');
     if (this.odds() > this.nerve) { this.giving = .4; this.path = []; } else if (this.state !== 'fight') { this.state = 'hunt'; this.last = spotOf(P); this.notice = Math.max(this.notice, .6); this.next = Math.max(this.next, .45); this.wait = 1; this.rethink(); }
   }
   yield_() { // hands up, rifle on the floor, down on his knees
-    this.gave = this.g.t; this.giving = 0; this.path = []; this.p.move.set(0, 0, 0); Object.assign(this.p.want, { aim: 0, up: 1, kneel: 1 }); this.g.laidDown(this); this.g.say('Gunman', 'Okay! Okay! Don\'t shoot!', 'gun_give', this.p.pos);
+    this.gave = this.g.t; this.giving = this.dazed = 0; this.path = []; this.p.move.set(0, 0, 0); Object.assign(this.p.want, { aim: 0, up: 1, kneel: 1, dazzle: 0, crouch: 0 }); this.g.laidDown(this); this.g.say('Gunman', 'Okay! Okay! Don\'t shoot!', 'gun_give', this.p.pos);
   }
   spot(dt) { // how sure is he that he can see you?
     const P = this.g.player, e = this.g.eye(), d = apart(P, this.p.pos), off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)), wide = this.state === 'patrol' ? 1.05 : 1.45;
@@ -55,10 +55,14 @@ class Gunman extends Mind {
   through(at) { // he can't see you, but he knows where you are, and only a thin wall is in the way
     if (this.g.bold < Math.random() || dist(at, this.p.pos) > 9 || Math.abs((at.y || 0) - this.p.pos.y) > .5 || !this.g.thin(this.eye(), { x: at.x, y: (at.y || 0) + 1.15, z: at.z })) return; this.blind = 3 + Math.floor(Math.random() * 3); this.wait = Math.max(this.wait, 1.6); this.next = Math.max(this.next, .3); if (!this.g.walled) { this.g.walled = true; this.say('wall', ['He\'s behind the wall!', 'gun_wall']); }
   }
+  dazzle(t, at) { // a flashbang, or a door in the face. He can't see, hear or shoot until it wears off, and then he comes looking
+    if (this.down || t < .4) return; if (!(this.dazed > 0)) this.g.sound('gasp', this.p.pos); this.dazed = Math.max(this.dazed || 0, t); this.state = 'hunt'; this.last = spotOf(at); this.notice = this.other = this.burst = this.blind = 0; this.path = []; this.p.move.set(0, 0, 0); this.rethink();
+  }
   fix() { this.state = 'fix'; this.path = []; this.wait = 1.4 + Math.random(); this.say('dark', ['Who cut the lights?', 'gun_dark']); } // the lights went out, and he is the one who has to go and see
   update(dt) {
     const p = this.p, P = this.g.player, w = p.want; if (this.gave) { p.pitch = 0; this.turn(yawTo(p.pos, P), .8, dt); return; } if (this.giving > 0) { p.move.set(0, 0, 0); if ((this.giving -= dt) <= 0) this.yield_(); return; }
     if (this.dead || P.hp <= 0) { p.move.set(0, 0, 0); if (P.hp <= 0) w.aim = 0; return; }
+    if (this.dazed > 0) { this.dazed -= dt; p.move.set(0, 0, 0); w.aim = 0; w.dazzle = 1; w.crouch = .4; p.pitch = 0; this.turn(this.look, .5, dt); if (Math.random() < dt) this.look = p.yaw + (Math.random() - .5) * 2; if (this.dazed <= 0) { w.dazzle = w.crouch = 0; this.state = 'hunt'; this.notice = 0; this.wait = .5 + Math.random() * .8; this.next = .5; this.rethink(); } return; }
     const seen = this.spot(dt), T = this.target; this.wait -= dt; this.next -= dt;
     if (seen) { if (this.state !== 'fight') { this.next = Math.max(this.next, ['patrol', 'listen', 'fix'].includes(this.state) ? .5 + Math.random() * .25 : .22); this.state = 'fight'; this.path = []; this.say('see', pick([['Contact!', 'gun_contact'], ['He\'s in the flat!', 'gun_flat']].slice(0, ['corridor', 'stairs'].includes(roomAt(P.x, P.z)) ? 1 : 2))); } this.last = { x: T.x, y: T.feet, z: T.z }; this.gone = 0; this.blind = 0; }
     if (this.reload > 0) { this.reload -= dt; w.aim = .35; if (this.reload <= 0) this.mag = 24; }

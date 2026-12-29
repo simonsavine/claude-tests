@@ -97,10 +97,15 @@ const Sound = {
     if (name === 'lift') { o = this.from(at, .3, wall); H(o, 'lowpass', 150, 140, .75, .5); T(o, 'sawtooth', 52, 51, .75, .035); T(o, 'sine', 104, 103, .75, .12); }
     if (name === 'ding') { o = this.from(at, .45, wall); T(o, 'sine', 1319, 1317, 1.1, .3); T(o, 'sine', 2640, 2636, .5, .07); T(o, 'sine', 1047, 1045, 1.5, .28, .34); }
     if (name === 'liftdoor') { o = this.from(at, .35, wall); H(o, 'lowpass', 500, 900, 1.1, .35); H(o, 'bandpass', 1500, 900, .06, .5, 1.15, 2); T(o, 'triangle', 150, 90, .12, .4, 1.15); }
+    if (name === 'pin') { o = this.from(null, .1); H(o, 'bandpass', 5200, 4200, .02, .3, 0, 5); T(o, 'triangle', 4100, 3900, .09, .07, .02); H(o, 'bandpass', 2600, 2200, .03, .2, .2, 4); }
+    if (name === 'canister') { o = this.from(at, .4, wall); T(o, 'triangle', 1850 * r(), 1750, .09, .22); T(o, 'sine', 3300 * r(), 3200, .12, .12); H(o, 'bandpass', 2400, 1600, .03, .3, 0, 2); }
+    if (name === 'bang') { o = this.from(at, .9, wall, this.loud); this.take(o, 'rifle', wall ? 1.6 : 2.4); H(o, 'lowpass', 2600, 120, .5, wall ? .9 : 1.5); T(o, 'sine', 90, 34, .4, 1.2); }
+    if (name === 'ringing') { o = this.from(null, 0, false, this.out); T(o, 'sine', 4180, 4170, wall, .05); T(o, 'sine', 6230, 6220, wall * .7, .02); } // here `wall` is how long it lasts
+    if (name === 'bash') { o = this.from(at, .5, wall); H(o, 'lowpass', 700, 110, .16, 1.8); T(o, 'sine', 130, 48, .2, 1); H(o, 'bandpass', 1900, 800, .09, .9, .01, 1.5); }
     if (name === 'radio') { o = this.from(null, 0); H(o, 'bandpass', 2400, 2000, .09, .14, 0, 1); }
   },
   tick(dt, hp) { // hurt: the world goes dull and you hear your own heart
-    if (!this.ctx) return; const f = hp < 45 ? 500 + hp * 45 : 20000; for (const m of [this.muffle, this.loud]) m.frequency.setTargetAtTime(f, this.ctx.currentTime, .15);
+    if (!this.ctx) return; this.deaf = Math.max(0, (this.deaf || 0) - dt); const f = Math.min(hp < 45 ? 500 + hp * 45 : 20000, this.deaf ? 380 + 9000 * Math.max(0, 1 - this.deaf) ** 2 : 20000); for (const m of [this.muffle, this.loud]) m.frequency.setTargetAtTime(f, this.ctx.currentTime, .15);
     if (hp < 45 && hp > 0 && (this.heart -= dt) < 0 && this.ctx.state === 'running') { this.heart = .62 + hp / 120; const o = this.from(null, 0); this.tone(o, 'sine', 62, 38, .13, .9); this.tone(o, 'sine', 54, 34, .13, .6, .19); }
   },
   setVol(v) { this.vol = v; if (this.out) this.out.gain.value = v; }

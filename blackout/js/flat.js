@@ -67,7 +67,14 @@ const PLANS = [
       { k: 'tub', x: 5.75, z: 3.68, w: 1.9, d: .76, h: .56, kind: 'metal' }, { k: 'basin', x: 6.5, z: 4.7, w: .44, d: .56, h: .84, kind: 'metal' },
       { k: 'bed', x: 1.6, z: 7.45, w: 1.5, d: 2.05, h: .56, kind: 'cloth' }, { k: 'stand', x: .5, z: 8.27, w: .42, d: .38, h: .5, kind: 'wood' }, { k: 'dresser', x: 1.2, z: 5.95, w: 1.2, d: .44, h: .85, kind: 'wood' }, METER ],
     posts: [{ room: 'living', x: 5.5, z: 6.4 }, { room: 'living', x: 6, z: 1.8 }, { room: 'living', x: 8.7, z: 3.9 }, { room: 'living', x: 9.2, z: 6.9 }, { room: 'living', x: 7.2, z: 6.6 }, { room: 'living', x: 9.2, z: .9 }, { room: 'kitchen', x: 1.3, z: 1.6 }, { room: 'bedroom', x: 2.75, z: 6.2 }],
-    hides: [{ room: 'bathroom', x: 5, z: 4.75, yaw: 3.1 }, { room: 'bedroom', x: 2.7, z: 8.05, yaw: .2 }], covers: [], lamps: [] }
+    hides: [{ room: 'bathroom', x: 5, z: 4.75, yaw: 3.1 }, { room: 'bedroom', x: 2.7, z: 8.05, yaw: .2 }], covers: [], lamps: [] },
+  // The practice range, a floor below the mission: a flat stripped back to the brick. targets: the figures; slide: one that moves, between two z; plate: it wears armour.
+  { flat: '8', skin: { living: 'bricks' }, board: 'ceiling', tint: '#d8d4c8', floors: { living: 'lino', study: 'lino' }, start: { x: .95, z: 4.3, yaw: -Math.PI / 2 }, rooms: { corridor: CORRIDOR, living: { x0: 0, x1: 10, z0: 0, z1: 5.9 }, living2: { x0: 0, x1: 6, z0: 5.9, z1: 8.6 }, study: { x0: 6, x1: 10, z0: 5.9, z1: 8.6 } },
+    walls: [...shellWalls(3.85, 4.75).map((w, i) => i === 2 ? { ...w, holes: [] } : w), inner('x', 6.2, 0, 2.2), inner('x', 6, 5.9, 8.6, { a: 6.7, b: 7.6, door: 'back' }), inner('z', 5.9, 6, 10)],
+    doors: { front: { hinge: 'a', side: 1, locked: true }, back: { hinge: 'a', side: 1 } },
+    furniture: [{ k: 'bench', x: 2.3, z: 2.6, w: .7, d: 1.7, h: .86, kind: 'wood', top: true }, { k: 'boxes', x: .5, z: .6, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: 1.2, z: .5, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: 4.6, z: 5.3, w: .52, d: .52, h: .95, kind: 'wood' }, { k: 'boxes', x: .6, z: 7.9, w: .52, d: .52, h: .95, kind: 'wood' }, METER],
+    targets: [{ x: 5.1, z: 2.9 }, { x: 7.4, z: 4.9 }, { x: 8.2, z: 2.9, plate: true }, { x: 9.3, z: 3.9, slide: [2.5, 5.1] }, { x: 7.7, z: 1.1 }, { x: 8.9, z: 6.7 }, { x: 7, z: 8 }, { x: 9.2, z: 8 }],
+    posts: [{ room: 'living', x: 3.4, z: 4.3 }, { room: 'living', x: 6.9, z: 3.6 }, { room: 'study', x: 7.4, z: 7.1 }], hides: [], covers: [], lamps: [{ x: 5, z: 2.95 }] }
 ];
 let ROOMS, WALLS, DOORS, FURNITURE, POSTS, HIDES, COVERS, PLAN; // whichever floor you are on
 function usePlan(i) { PLAN = PLANS[i]; ROOMS = PLAN.rooms; WALLS = PLAN.walls; DOORS = { stairs: { hinge: 'a', side: 1 }, ...PLAN.doors }; FURNITURE = PLAN.furniture; POSTS = PLAN.posts; HIDES = PLAN.hides; COVERS = [...POSTS, ...PLAN.covers]; }
@@ -131,6 +138,7 @@ function makeFlat() {
   const lift = { open: 0, target: 0, leaves: [-1, 1].map(side => ({ side, y0: 0, y1: DOOR, z0: -1.53, z1: -1.47, kind: 'metal', lift: true })) }; solids.push(...lift.leaves); placeLift(lift);
   solids.push({ x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: CEIL, y1: 3, kind: 'brick' });
   for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, thin: ['lamp', 'plant', 'chair'].includes(f.k) }); }
+  for (const t of PLAN.targets || []) if (!t.slide) solids.push({ x0: t.x - .16, x1: t.x + .16, z0: t.z - .16, z1: t.z + .16, y0: 0, y1: 1.8, kind: 'wood', ghost: true });
   for (const d of doors) { d.solid = { kind: d.metal ? 'metal' : 'wood', door: d, y0: 0, y1: DOOR }; solids.push(d.solid); placeDoor(d); }
   return { solids, pieces, doors, windows, lift, plan: PLAN };
 }
