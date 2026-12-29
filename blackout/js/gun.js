@@ -45,8 +45,8 @@ function buildLong(cut, steel, poly, bright) {
   add(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color: '#4a6a78', transparent: true, opacity: .07, depthWrite: false }), 0, sy, sz - .02); const dot = add(new THREE.CircleGeometry(.0012, 16), new THREE.MeshBasicMaterial({ color: '#ff2a1c', transparent: true, depthWrite: false }), 0, sy, sz - .019); dot.material.color.multiplyScalar(3); dot.renderOrder = 5;
   rod(.0125, .06, poly, .036, .002, -.325, .0115); add(new THREE.BoxGeometry(.016, .012, .03), poly, .025, .002, -.32); const lens = add(new THREE.CircleGeometry(.0098, 16), new THREE.MeshBasicMaterial({ color: '#fff3d8' }), .036, .002, -.3555); lens.rotation.y = Math.PI;
   g.position.y = LONG.y; 
-  add(new THREE.BoxGeometry(.0016, .0075, .082), black, -.0172, .009, -.058); const handle = new THREE.Group(), shaft = new THREE.CylinderGeometry(.0042, .0042, .02, 14).rotateZ(Math.PI / 2), grip = new THREE.CylinderGeometry(.0074, .0066, .036, 18).rotateZ(Math.PI / 2); // the charging handle and the slot it runs in
-  for (const [geo, m, x] of [[shaft, steel, -.024], [grip, new THREE.MeshStandardMaterial({ color: '#c4c7ca', roughness: .42, metalness: .35 }), -.047]]) { const q = new THREE.Mesh(geo, m); q.position.set(x, .009, -.088); handle.add(q); } g.add(handle); return { g, lens, stock, mag, old, handle };
+  add(new THREE.BoxGeometry(.0016, .0055, .076), black, -.0172, .009, -.058); const handle = new THREE.Group(), shaft = new THREE.CylinderGeometry(.003, .003, .016, 14).rotateZ(Math.PI / 2), grip = new THREE.CylinderGeometry(.005, .0044, .02, 18).rotateZ(Math.PI / 2); // the charging handle and the slot it runs in
+  for (const [geo, m, x] of [[shaft, steel, -.023], [grip, new THREE.MeshStandardMaterial({ color: '#c4c7ca', roughness: .42, metalness: .35 }), -.038]]) { const q = new THREE.Mesh(geo, m); q.position.set(x, .009, -.088); handle.add(q); } g.add(handle); return { g, lens, stock, mag, old, handle };
 }
 
 // The left hand has real joints, so it can let go, fetch a magazine, push it home and work the slide.
@@ -105,7 +105,7 @@ function poseReload(gun, q, mode, down) { // q: seconds since the reload began (
 }
 // The rifle's own reload. The left hand comes off the hand guard, strips the magazine, fetches a full one and pushes it home. After the last round it also pulls the charging handle, on the left side, and lets it fly forward.
 const RIFLE = { axis: [0, -.985, -.17], seat: 1.12, on: { p: [-.04, -.205, .012], r: [.3, -.12, 1.5], f: [.62, 1.2, .7], g: [.04, .02, 0], t: [0, .1, 0, -.15, .1, 0, -.2, 0, 0], a: [-.4, -.6, .7] },
-  grab: 1.46, let_go: 1.66, travel: .06, pull: { p: [-.14, -.134, -.104], r: [.8, -1.3, 1.5], f: [.3, .85, .55], g: [.04, .02, 0], t: [0, .1, 0, -.2, .15, 0, -.25, .05, 0], a: [-.42, -.72, .55] } };
+  grab: 1.46, let_go: 1.66, travel: .06, pull: { p: [-.133, -.134, -.1015], r: [.8, -1.3, 1.5], f: [.3, .85, .55], g: [.04, .02, 0], t: [0, .1, 0, -.2, .15, 0, -.25, .05, 0], a: [-.42, -.72, .55] } };
 {
   const { on, axis, seat, grab, let_go, travel, pull } = RIFLE, back = shift(pull, 0, 0, travel), down = (k, x = 0) => shift(on, x, axis[1] * k, axis[2] * k), belt = { ...on, p: [-.19, -.5, .1] }, ends = { longfull: 1.72, longempty: 2.3 };
   const start = { hand: [[0, HANDS.fore], [.2, shift(on, -.035, 0, 0)], [.27, on], [.42, down(.1)], [.58, belt], [.68, shift(belt, .02, .015, 0)], [.92, down(.11, -.012)], [1.02, down(.045)], [seat, on, 1], [1.2, down(.004)]], up: [[0, 0], [.06, -.08], [.26, .8], [.5, .74], [.95, .82], [seat - .02, .74], [seat + .06, .92], [1.25, .82]], roll: [[0, 0], [.08, .04], [.28, .82], [.5, .72], [.95, .8], [seat, .74], [1.25, .76]], tip: [[0, 0], [.07, -.08], [.27, .62], [.55, .7], [.95, .64], [seat, .6, 1], [seat + .06, .78], [1.25, .66]], knock: [[0, 0], [.27, 0], [.32, -.4], [.42, 0], [seat - .01, 0], [seat + .035, 1], [1.24, -.1], [1.3, 0]] };
