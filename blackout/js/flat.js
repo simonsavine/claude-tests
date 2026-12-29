@@ -1,6 +1,6 @@
 // The flat: rooms, walls, doors, furniture, bullets and path finding. Plain numbers, no drawing.
 // Metres. x runs east, z runs south, y is up. A yaw of 0 looks north (toward -z).
-const CEIL = 2.6, DOOR = 2.04, STOREY = 2.9;
+const CEIL = 2.6, DOOR = 2.04, STOREY = 2.9, LEAN = .36; // LEAN: how far your head goes to the side when you lean
 // Every floor shares the corridor, the lift, the stairs and the outside walls. A plan says what is inside the flat.
 // Walls: which axis they sit on, where, their extent, thickness, kind, and the holes in them.
 // Bullets stop in brick, but pass through plaster, wood, cloth and glass with less force.
@@ -116,6 +116,8 @@ const roomAt = (x, z) => { for (const id in ROOMS) { const r = ROOMS[id]; if (x 
 function makeFlat() {
   const solids = [], pieces = [], doors = [], windows = [];
   const cuts = a => [...new Set(WALLS.filter(w => w.axis !== a).map(w => w.at))];
+  // Where two inner walls end at the same corner, each runs on to the other's far face; without that a square the width of the wall is missing and you can see through it. An end that meets nothing gets a face of its own.
+  const meets = (w, u, end) => WALLS.find(v => v.axis !== w.axis && Math.abs(v.at - u) < .01 && (end ? Math.abs(v.from - w.at) < .01 || Math.abs(v.to - w.at) < .01 : v.from < w.at + .01 && v.to > w.at - .01)), past = (w, u) => { const v = w.kind === 'plaster' && meets(w, u, true); return v && v.kind === 'plaster' ? v.t / 2 : 0; };
   for (const w of WALLS) {
     const put = (a, b, y0, y1) => {
       const s = w.axis === 'x' ? { x0: w.at - w.t / 2, x1: w.at + w.t / 2, z0: a, z1: b } : { x0: a, x1: b, z0: w.at - w.t / 2, z1: w.at + w.t / 2 };
@@ -124,14 +126,14 @@ function makeFlat() {
     const run = (a, b, y0, y1) => { // split where another wall meets this one, so each side can match its room
       let at = a; for (const c of [...cuts(w.axis).filter(c => c > a + .01 && c < b - .01).sort((p, q) => p - q), b]) { put(at, c, y0, y1); at = c; }
     };
-    let at = w.from;
+    const first = pieces.length; let at = w.from - past(w, w.from);
     for (const h of w.holes) {
       run(at, h.a, 0, CEIL); at = h.b;
       const head = h.sill ? 2.2 : DOOR; put(h.a, h.b, head, CEIL);
       if (h.sill) { put(h.a, h.b, 0, h.sill); windows.push({ axis: w.axis, at: w.at, a: h.a, b: h.b, y0: h.sill, y1: head }); }
       if (h.door) doors.push({ id: h.door, axis: w.axis, at: w.at, t: w.t, a: h.a, b: h.b, ...DOORS[h.door], metal: !!h.metal, open: 0, target: 0, speed: 2.4 });
     }
-    run(at, w.to, 0, CEIL);
+    run(at, w.to + past(w, w.to), 0, CEIL); if (w.kind === 'plaster') { if (!meets(w, w.from)) pieces[first].bare = -1; if (!meets(w, w.to)) pieces[pieces.length - 1].bare = 1; }
   }
   for (const w of windows) solids.push(w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
   const open = PLAN.open; if (!open) for (const [x0, x1, z0, z1] of [[LIFT.x0 - .1, LIFT.x0, LIFT.z0, LIFT.z1], [LIFT.x1, LIFT.x1 + .1, LIFT.z0, LIFT.z1], [LIFT.x0, LIFT.x1, LIFT.z0 - .1, LIFT.z0]]) solids.push({ x0, x1, z0, z1, y0: 0, y1: 2.3, kind: 'metal' });
@@ -163,6 +165,10 @@ function ray(flat, o, d, max = 40) { // everything a straight line passes throug
   } };
   if (Math.min(o.z, end) < WELL.z0) test(flat.solids); if (Math.max(o.z, end) > WELL.z0 - .13) test(SHAFT.solids);
   return hits.sort((a, b) => a.t - b.t);
+}
+function headroom(flat, p, y, lean) { // how much of this lean there is room for: your eyes stay a hand's width from every wall, or the view would cut into it
+  const S = (p.z > WELL.z0 - .9 ? [...flat.solids, ...SHAFT.solids] : flat.solids).filter(s => !s.ghost && s.kind !== 'floor' && s.y0 < y + .08 && s.y1 > y - .08 && p.x > s.x0 - .5 && p.x < s.x1 + .5 && p.z > s.z0 - .5 && p.z < s.z1 + .5); if (!S.length) return lean;
+  const n = Math.ceil(Math.abs(lean) * LEAN / .02); for (let i = 1; i <= n; i++) { const l = lean * i / n * LEAN, x = p.x + Math.cos(p.yaw) * l, z = p.z - Math.sin(p.yaw) * l; if (S.some(s => Math.hypot(x - Math.max(s.x0, Math.min(s.x1, x)), z - Math.max(s.z0, Math.min(s.z1, z))) < .09)) return lean * (i - 1) / n; } return lean;
 }
 function clear(flat, a, b) { // can a see b?
   const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, l = Math.hypot(d.x, d.y, d.z) || 1; d.x /= l; d.y /= l; d.z /= l;
