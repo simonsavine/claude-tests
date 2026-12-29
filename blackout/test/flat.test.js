@@ -1,6 +1,6 @@
 // Checks the building makes sense: everyone can reach everywhere on every floor, walls and doors behave, and the stairs work.
 // Run with: node test/flat.test.js
-const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '../js/flat.js'), 'utf8');
+const fs = require('fs'), path = require('path'), src = ['flat', 'roof'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n');
 const G = new Function(src + ';return{PLANS,usePlan,makeFlat,makeNav,clear,push,ray,placeDoor,roomAt,ground,climb,CLIMB,WELL,STOREY,HALF,SHAFT,CEIL,get POSTS(){return POSTS},get HIDES(){return HIDES},get FURNITURE(){return FURNITURE},get WALLS(){return WALLS},START}')();
 let bad = 0, spots = 0, all; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
 G.PLANS.forEach((plan, i) => {
@@ -13,7 +13,7 @@ G.PLANS.forEach((plan, i) => {
   for (const d of flat.doors) { d.open = 1; G.placeDoor(d); } for (const h of G.HIDES) { const at = { x: h.x, y: .75, z: h.z }; let seen = 0; for (let a = 0; a < 6.28; a += .2) for (const r of [.8, 1.2, 1.7]) { const q = { x: h.x + Math.cos(a) * r, z: h.z + Math.sin(a) * r }, t = { ...q }; G.push(flat, t, .24); if (Math.hypot(t.x - q.x, t.z - q.z) < .01 && nav(G.START, q) && G.clear(flat, { ...q, y: 1.6 }, at)) seen++; } ok(seen > 5, `${t}you can hardly get to whoever hides at ${h.x},${h.z} (${seen})`); } for (const d of flat.doors) { d.open = 0; G.placeDoor(d); }
   // Furniture stays inside its room and off the doorways, windows and other furniture.
   const F = G.FURNITURE.filter(f => f.h); for (const f of F) { const s = { x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2 };
-    if (f.k !== 'meter' && f.k !== 'pillar') for (const w of G.WALLS) { const [a0, a1, u0, u1] = w.axis === 'x' ? [s.x0, s.x1, s.z0, s.z1] : [s.z0, s.z1, s.x0, s.x1]; if (a1 > w.at - w.t / 2 + .02 && a0 < w.at + w.t / 2 - .02 && u1 > w.from && u0 < w.to) ok(false, `${t}${f.k} ${f.x},${f.z} is in a wall`);
+    if (!['meter', 'pillar', 'parapet'].includes(f.k)) for (const w of G.WALLS) { const [a0, a1, u0, u1] = w.axis === 'x' ? [s.x0, s.x1, s.z0, s.z1] : [s.z0, s.z1, s.x0, s.x1]; if (a1 > w.at - w.t / 2 + .02 && a0 < w.at + w.t / 2 - .02 && u1 > w.from && u0 < w.to) ok(false, `${t}${f.k} ${f.x},${f.z} is in a wall`);
       for (const h of w.holes) if (!h.sill && a1 > w.at - .5 && a0 < w.at + .5 && u1 > h.a + .02 && u0 < h.b - .02) ok(false, `${t}${f.k} ${f.x},${f.z} blocks a doorway`); }
     for (const g of F) if (g !== f && Math.abs(f.x - g.x) < (f.w + g.w) / 2 - .01 && Math.abs(f.z - g.z) < (f.d + g.d) / 2 - .01 && (f.y || 0) < (g.y || 0) + g.h && (g.y || 0) < (f.y || 0) + f.h && !(f.k === 'chair' || g.k === 'chair')) ok(false, `${t}${f.k} ${f.x},${f.z} overlaps ${g.k} ${g.x},${g.z}`);
   }

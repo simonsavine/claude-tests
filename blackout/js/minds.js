@@ -43,7 +43,7 @@ class Gunman extends Mind {
   spot(dt) { // how sure is he that he can see you?
     const P = this.g.player, e = this.g.eye(), d = apart(P, this.p.pos), off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)), wide = this.state === 'patrol' ? 1.05 : 1.45;
     this.view = off < wide && (this.sees(e) || this.sees({ x: P.x, y: P.y + (e.y - P.y) * .62, z: P.z }));
-    const lit = P.torch || off < .3 && d < 8 && this.g.lamp === this ? 1 : this.g.light(), rate = this.g.skill * (d < 2 ? 5 : d < 4.5 ? 2.8 : 1.8) * lit * (this.state === 'patrol' || this.state === 'fix' ? .75 : 1.25);
+    const lit = P.torch || off < .3 && d < 8 && this.g.lamp === this ? 1 : this.g.light(), rate = this.g.skill * (d < 2 ? 5 : d < 4.5 ? 2.8 : 1.8) * lit * (this.state === 'patrol' || this.state === 'fix' ? .75 : 1.25) * (this.g.far?.(d) ?? 1);
     this.notice = this.view ? Math.min(1.2, this.notice + rate * dt) : Math.max(0, this.notice - dt * .6);
     const N = this.g.neighbour, h = N?.p.J.head, on = N && N.out && !N.leaving && !N.dead && Math.abs(wrap(yawTo(this.p.pos, N.p.pos) - this.p.yaw)) < wide && this.sees({ x: h.x, y: h.y - .1, z: h.z }); // once they are on the move, your neighbour is a target too
     this.other = on ? Math.min(1.2, (this.other || 0) + dt * 1.6) : Math.max(0, (this.other || 0) - dt);
@@ -60,7 +60,7 @@ class Gunman extends Mind {
     const p = this.p, P = this.g.player, w = p.want; if (this.gave) { p.pitch = 0; this.turn(yawTo(p.pos, P), .8, dt); return; } if (this.giving > 0) { p.move.set(0, 0, 0); if ((this.giving -= dt) <= 0) this.yield_(); return; }
     if (this.dead || P.hp <= 0) { p.move.set(0, 0, 0); if (P.hp <= 0) w.aim = 0; return; }
     const seen = this.spot(dt), T = this.target; this.wait -= dt; this.next -= dt;
-    if (seen) { if (this.state !== 'fight') { this.next = Math.max(this.next, ['patrol', 'listen', 'fix'].includes(this.state) ? .5 + Math.random() * .25 : .22); this.state = 'fight'; this.path = []; this.say('see', pick([['Contact!', 'gun_contact'], ['He\'s in the flat!', 'gun_flat']].slice(0, ['corridor', 'stairs'].includes(roomAt(P.x, P.z)) ? 1 : 2))); } this.last = { x: T.x, y: T.feet, z: T.z }; this.gone = 0; this.blind = 0; }
+    if (seen) { if (this.state !== 'fight') { this.next = Math.max(this.next, ['patrol', 'listen', 'fix'].includes(this.state) ? .5 + Math.random() * .25 : .22); this.state = 'fight'; this.path = []; this.say('see', pick([['Contact!', 'gun_contact'], ['He\'s in the flat!', 'gun_flat']].slice(0, PLAN.open || ['corridor', 'stairs'].includes(roomAt(P.x, P.z)) ? 1 : 2))); } this.last = { x: T.x, y: T.feet, z: T.z }; this.gone = 0; this.blind = 0; }
     if (this.reload > 0) { this.reload -= dt; w.aim = .35; if (this.reload <= 0) this.mag = 24; }
     const aimAt = (q, y) => { p.pitch += (Math.atan2(y - p.pos.y - 1.38, Math.max(.6, dist(q, p.pos))) - p.pitch) * Math.min(1, dt * 9); };
     if (this.state === 'patrol') {
@@ -112,12 +112,12 @@ class Neighbour extends Mind { // or the witness upstairs, who behaves the same 
   escort(dt) {
     if (this.leaving) { Object.assign(this.p.want, { cower: 0, up: 0, phone: 0, crouch: 0 }); if ((this.hold -= dt) > 0) { this.p.move.set(0, 0, 0); this.turn(yawTo(this.p.pos, this.g.player), 4, dt); return; } if (!this.path.length && !this.off) { this.off = true; this.go({ x: -1.55, y: -HALF, z: 13.85 }); } if (this.walk(1.9, dt) || this.p.pos.y < -1.25) this.gone = true; return; }
     const p = this.p, P = this.g.player, w = p.want, d = dist(P, p.pos), foes = this.g.gunmen.filter(m => !m.down && !m.away), seen = foes.find(m => m.sees(this.eye())); w.up = w.phone = 0; this.rest = (this.rest || 0) - dt;
-    if (seen && this.rest < 0) { // the nearest place he can't see from where he stands
+    if (seen && this.rest < 0 && !this.g.dash) { // the nearest place he can't see from where he stands
       this.rest = 1.4; const e = seen.eye(), to = COVERS.filter(c => dist(c, p.pos) < 9 && !clear(this.g.flat, e, { x: c.x, y: 1.1, z: c.z })).sort((a, b) => dist(a, p.pos) - dist(b, p.pos))[0]; if (to) { this.go(to); this.fled = true; }
       if (!this.warned) { this.warned = true; this.g.say(this.who, 'There\'s another one!', 'other', p.pos); }
     }
     if (this.fled && this.path.length) { w.cower = 0; w.crouch = .5; this.walk(3.1, dt); return; }
-    if (seen || this.scare > 0 || foes.some(m => m.state === 'fight')) { w.cower = 1; this.path = []; p.move.set(0, 0, 0); return; }
+    if (!this.g.dash && (seen || this.scare > 0 || foes.some(m => m.state === 'fight'))) { w.cower = 1; this.path = []; p.move.set(0, 0, 0); return; }
     this.fled = false; w.cower = 0; w.crouch = this.does === 'stay' || P.low ? 1 : 0;
     if (this.does === 'stay') { p.move.set(0, 0, 0); if (d < 6) this.turn(yawTo(p.pos, P), 3, dt); return; }
     const near = d < 1.45 && this.sees(this.g.eye()); if (near) this.path = []; else if ((this.tick -= dt) < 0) { this.tick = .3; this.go(spotOf(P)); }
