@@ -27,7 +27,9 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
-- `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: health, hit marks, the warning when a gunman is spotting you, and the way marker
+- `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
+- `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
+- `js/rich.js`: the richer graphics (soft shading, moonlight in the air, reflections, sparks), which Settings can switch off
 - `js/words.js`: every phrase the game shows, in French. The code is written in English and looks phrases up here. The language switch is in the main menu
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0)
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
