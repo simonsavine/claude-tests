@@ -1,7 +1,7 @@
 // Flashbangs: how one flies, who it blinds and for how long, and the hand that throws it. Change the feel here.
 // carry: the most you can hold. start: how many you set out with. fuse: seconds from your hand to the bang. speed: how hard you throw (metres a second).
 // reach: how far away it still blinds. close: full strength inside this. stun: the longest a gunman is out of it. blind: the longest you are.
-const FLASH = { carry: 3, start: 2, fuse: 1.55, speed: 8.2, loft: 1.9, reach: 8.5, close: 3.5, stun: 4.6, blind: 3.4, time: 1.08, let_go: .66, size: .022 };
+const FLASH = { carry: 3, start: 2, fuse: 1.55, speed: 8.2, loft: 1.9, reach: 8.5, close: 3.5, stun: 4.6, blind: 3.4, time: 1.16, let_go: .74, size: .022 };
 // How strongly a bang at `at` hits someone whose eyes are at `eye`: 0 for not at all, 1 for the full force. Walls stop it, glass doesn't, and looking away helps.
 function dazzle(flat, at, eye, yaw) {
   const d = Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z), from = h => clear(flat, { x: at.x, y: at.y + h, z: at.z }, eye); if (d > FLASH.reach) return 0; const open = from(.1) ? 1 : from(.8) ? .8 : 0; if (!open) return 0; // a coffee table in the way only takes the edge off
@@ -27,26 +27,43 @@ class Canister {
 }
 function buildCanister() { // a steel tube with vent holes, a cap and a lever
   const g = new THREE.Group(), add = (geo, color, y, x = 0, metal = .5) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: metal })); m.position.set(x, y, 0); g.add(m); return m; };
-  add(new THREE.CylinderGeometry(.019, .019, .084, 18), '#77806c', 0); for (const y of [-.044, .044]) add(new THREE.CylinderGeometry(.0215, .0215, .012, 6), '#4a4f47', y); add(new THREE.CylinderGeometry(.0194, .0194, .01, 18), '#e6dfc6', -.012, 0, .05); add(new THREE.CylinderGeometry(.009, .011, .022, 12), '#8f9290', .06); g.lever = add(new THREE.BoxGeometry(.006, .075, .011), '#8f9290', .032, .0235); g.pin = add(new THREE.TorusGeometry(.012, .0016, 8, 22), '#d8d2bd', .064, .024, .6);
+  add(new THREE.CylinderGeometry(.019, .019, .084, 18), '#77806c', 0); for (const y of [-.044, .044]) add(new THREE.CylinderGeometry(.0215, .0215, .012, 6), '#4a4f47', y); add(new THREE.CylinderGeometry(.0194, .0194, .01, 18), '#e6dfc6', -.012, 0, .05); add(new THREE.CylinderGeometry(.009, .011, .022, 12), '#8f9290', .06); g.lever = add(new THREE.BoxGeometry(.006, .075, .011), '#8f9290', .032, .0235);
   for (const y of [-.028, .008, .024]) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, m = add(new THREE.CylinderGeometry(.0036, .0036, .002, 8), '#050505', y, 0, 0); m.position.set(Math.cos(a) * .0192, y, Math.sin(a) * .0192); m.rotation.set(0, -a, Math.PI / 2); } return g;
 }
-// The throw: your left hand leaves the gun, fetches one from your belt, brings it up for the other hand to pull the pin, drops back, and lobs it.
+// The throw: your left hand leaves the gun, fetches one from your belt, brings it up, hooks the ring with its thumb and flicks the pin out, drops back, and lobs it.
 // Times are seconds since you pressed. Places are in gun space, as in HANDS in gun.js, and as if the gun had not moved: poseToss allows for how far it has.
-const TOSS = (() => {
+const PULL = { hook: .5, off: .54, ring: [0, .078, 0] }; // when the thumb starts to lift the ring, when the ring flies off it, and where the ring sits on the canister
+const layToss = thumb => {
   const held = { f: [.72, 1.12, .7], g: [.03, .02, 0], t: [0, .1, 0, -.25, .15, 0, -.3, .1, 0], s: 0 }, loose = { f: [.3, .5, .3], g: [.03, .02, 0], t: [0, -.25, 0, 0, 0, 0, 0, 0, 0], s: .6 };
-  const belt = { ...held, p: [-.19, -.44, .1], r: [.3, -.15, 1.45], a: [-.35, -.6, .7] }, show = { ...held, p: [-.135, -.1, -.03], r: [.35, -.35, 1.35], a: [-.42, -.7, .55] }, back = { ...held, p: [-.27, -.27, .04], r: [-.1, -.1, 1.9], a: [-.3, -.45, .85] };
+  const belt = { ...held, p: [-.19, -.44, .1], r: [.3, -.15, 1.45], a: [-.35, -.6, .7] }, show = { ...held, p: [-.15, -.075, -.05], r: [.35, -.35, 1.35], a: [-.42, -.7, .55] }, back = { ...held, p: [-.27, -.27, .04], r: [-.1, -.1, 1.9], a: [-.3, -.45, .85] };
   const swing = { ...held, p: [-.215, -.145, -.12], r: [.25, -.12, 2.15], a: [-.32, -.52, .8] }, go = { ...loose, f: [.55, .85, .5], p: [-.165, -.03, -.25], r: [.62, -.12, 2.25], a: [-.3, -.6, .75] }, after = { ...loose, p: [-.14, .012, -.275], r: [.95, -.05, 2.2], a: [-.28, -.68, .68] }, down = { ...loose, p: [-.17, -.25, -.06], r: [.35, -.15, 1.8], a: [-.35, -.62, .7] };
-  const keys = (home, near) => [[0, home], [.07, near], [.2, belt], [.25, shift(belt, .01, .02, -.01)], [.38, show], [.425, shift(show, .012, .004, 0)], [.465, shift(show, -.022, -.012, .008)], [.56, back], [.615, swing], [FLASH.let_go, go], [.74, after], [.87, down], [.97, near], [FLASH.time, home]];
+  const over = { ...show, t: thumb.over }, hook = { ...show, t: thumb.hook }, flick = { ...shift(show, -.008, -.012, .004), t: thumb.flick };
+  const keys = (home, near) => [[0, home], [.07, near], [.2, belt], [.25, shift(belt, .01, .02, -.01)], [.37, over], [.44, hook], [PULL.hook, shift(hook, .003, .005, 0)], [PULL.off, flick], [.64, back], [.695, swing], [FLASH.let_go, go], [.82, after], [.95, down], [1.05, near], [FLASH.time, home]];
   const lay = K => { const o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[0][1][k].map((_, i) => K.map(([t, h]) => [t, h[k][i]])); o.s = [K.map(([t, h]) => [t, h.s || 0])]; return o; };
-  return { short: lay(keys(HANDS.grip, HANDS.open)), long: lay(keys(HANDS.fore, { ...HANDS.fore, p: [-.1, -.15, -.13], f: [.3, .5, .3], s: .7 })),
-    // What the gun does meanwhile: it sinks as the hand leaves, comes across to meet the pin, jerks as the pin gives, and swings back with the throw.
-    x: [[0, 0], [.2, .012], [.4, -.03], [.465, .006], [.56, .022], [FLASH.let_go, .012], [.82, .004], [.99, 0]], y: [[0, 0], [.18, -.02], [.4, -.012], [.47, -.024], [.56, -.034], [.7, -.012], [.84, -.004], [.99, 0]],
-    tip: [[0, 0], [.2, -.05], [.4, .16], [.47, .04], [.57, .07], [.7, -.06], [.84, .01], [.99, 0]], roll: [[0, 0], [.2, -.05], [.4, .42], [.465, .2], [.56, -.1], [.72, .06], [.86, 0], [.99, 0]],
-    nod: [[0, 0], [.38, -.006], [.45, .004], [.56, .014], [.69, -.016], [.84, .003], [.99, 0]] };
-})();
-const tossAt = t => ({ x: curve(t, TOSS.x), y: curve(t, TOSS.y), tip: curve(t, TOSS.tip), roll: curve(t, TOSS.roll), nod: curve(t, TOSS.nod) });
+  return { short: lay(keys(HANDS.grip, HANDS.open)), long: lay(keys(HANDS.fore, { ...HANDS.fore, p: [-.1, -.15, -.13], f: [.3, .5, .3], s: .7 })) };
+};
+// What the gun does meanwhile: it sinks and leans out of the way, keeps clear of the grenade, and swings back with the throw.
+const SWAY = { x: [[0, 0], [.2, .012], [.4, .018], [.56, .02], [FLASH.let_go, .012], [.9, .004], [1.07, 0]], y: [[0, 0], [.18, -.02], [.4, -.024], [.64, -.034], [.78, -.012], [.92, -.004], [1.07, 0]],
+  tip: [[0, 0], [.2, -.05], [.4, -.03], [.64, .05], [.78, -.06], [.92, .01], [1.07, 0]], roll: [[0, 0], [.2, -.05], [.4, -.1], [.64, -.1], [.8, .06], [.94, 0], [1.07, 0]],
+  nod: [[0, 0], [.4, -.004], [PULL.hook, -.005], [.55, .004], [.64, .014], [.77, -.016], [.92, .003], [1.07, 0]] };
+// Where the thumb must be to reach the ring, worked out from the hand's own joints: a little search that prefers the smallest bend.
+function thumbs(hand) {
+  const J = ['t0', 't1', 't2'].map(n => hand.b[n]), tip = J[2].position.clone().multiplyScalar(.84), e = new THREE.Euler(), low = [-.7, -.8, -.4, -.8, -.5, 0, -1, -.6, 0], high = [.5, .7, .4, .1, .5, 0, .1, .4, 0];
+  const at = t => { const v = tip.clone(); for (let j = 2; j >= 0; j--) v.applyEuler(e.set(t[j * 3], t[j * 3 + 1], t[j * 3 + 2])).add(J[j].position); return v; };
+  const reach = (goal, from) => { const cost = t => at(t).distanceToSquared(goal) * 4e4 + t.reduce((s, v, i) => s + (v - from[i]) ** 2 * .2, 0); let best = from.slice(), c = cost(best); for (let step = .2; step > .002; step *= .6) for (let k = 0; k < 6; k++) for (let i = 0; i < 9; i++) for (const d of [-step, step]) { const t = best.slice(); t[i] = Math.max(low[i], Math.min(high[i], t[i] + d)); const q = cost(t); if (q < c) { c = q; best = t; } } return best; };
+  return { tip, over: reach(v3(.092, -.022, -.08), [0, -.1, 0, -.1, 0, 0, -.2, 0, 0]), hook: reach(v3(.078, -.03, -.087), [0, .1, 0, -.25, .15, 0, -.3, .1, 0]), flick: reach(v3(.102, -.004, -.066), [0, -.4, 0, 0, -.2, 0, 0, -.1, 0]) };
+}
+function buildRing() { return new THREE.Mesh(new THREE.TorusGeometry(.0135, .0017, 8, 24), new THREE.MeshStandardMaterial({ color: '#d8d2bd', roughness: .4, metalness: .6 })); }
+function poseRing(gun, t) { // on the canister, then on the thumb, then spinning away
+  const { ring, can } = gun, b = ring.userData, eye = ring.parent; ring.visible = t > .18 && t < PULL.off + .34; if (!ring.visible) { b.lift = b.free = null; return; } gun.g.updateMatrixWorld(true);
+  const tip = eye.worldToLocal(gun.left.b.t2.localToWorld(gun.thumbs.tip.clone())), look = eye.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(can.getWorldQuaternion(new THREE.Quaternion()));
+  if (t < PULL.hook) { ring.position.copy(eye.worldToLocal(can.localToWorld(v3(...PULL.ring)))); ring.quaternion.copy(look); b.lift = ring.position.clone().sub(tip); b.free = null; return; }
+  if (!b.lift) b.lift = v3(); if (t < PULL.off) { ring.position.copy(tip).add(b.lift); return; }
+  if (!b.free) b.free = { p: ring.position.clone(), q: ring.quaternion.clone() }; const s = t - PULL.off; ring.position.copy(b.free.p).add(v3(-.5 * s, .8 * s - 4.9 * s * s, -.35 * s)); ring.quaternion.copy(b.free.q).premultiply(new THREE.Quaternion().setFromAxisAngle(v3(.8, .6, 0), s * 24));
+}
+const tossAt = t => ({ x: curve(t, SWAY.x), y: curve(t, SWAY.y), tip: curve(t, SWAY.tip), roll: curve(t, SWAY.roll), nod: curve(t, SWAY.nod) });
 function poseToss(gun, t, long, rest) { // rest: where the gun would be if it were not helping
-  const K = TOSS[long ? 'long' : 'short'], o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[k].map(c => curve(t, c)); o.s = curve(t, K.s[0]);
+  if (!gun.thumbs) gun.toss = layToss(gun.thumbs = thumbs(gun.left)); const K = gun.toss[long ? 'long' : 'short'], o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[k].map(c => curve(t, c)); o.s = curve(t, K.s[0]);
   const q = gun.g.quaternion.clone().invert(), p = v3(...o.p).applyQuaternion(rest.q).add(rest.p).sub(gun.g.position).applyQuaternion(q); q.multiply(rest.q); o.p = p.toArray(); o.a = v3(...o.a).applyQuaternion(q).toArray(); const e = new THREE.Euler().setFromQuaternion(q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r, 'YXZ'))), 'YXZ'); o.r = [e.x, e.y, e.z];
-  gun.left.pose(o); gun.idle = false; gun.can.visible = t > .18 && t < FLASH.let_go; const pin = gun.can.pin; pin.visible = t < .475; pin.position.x = .024 + Math.max(0, t - .435) * 2.6; // the ring comes away toward your other hand
+  gun.left.pose(o); gun.idle = false; gun.can.visible = t > .18 && t < FLASH.let_go; poseRing(gun, t);
 }
