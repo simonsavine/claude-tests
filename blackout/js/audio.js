@@ -90,6 +90,7 @@ const Sound = {
     if (name === 'gate') { o = this.from(at, .5, wall); for (let i = 0; i < 16; i++) H(o, 'bandpass', 2400 + Math.random() * 2200, 1500, .03, .3 * (1 - i / 22), i * .05 + Math.random() * .02, 9); T(o, 'triangle', 310, 190, .18, .22, .84); H(o, 'bandpass', 900, 500, .12, .8, .84, 3); }
     if (name === 'keys') { o = this.from(at, .3, wall); for (let i = 0; i < 7; i++) T(o, 'triangle', 3100 + Math.random() * 2600, 2800, .06, .05, i * .045 + Math.random() * .02); }
     if (name === 'creak') { o = this.from(at, .35, wall); for (let i = 0; i < 9; i++) T(o, 'sawtooth', 190 + i * 14 + Math.random() * 60, 180 + i * 16, .05, .035, .06 + i * .045 + Math.random() * .02); H(o, 'lowpass', 300, 160, .5, .2); }
+    if (name === 'blow') { o = this.from(at, .12); H(o, 'lowpass', 900, 160, .08, 1.1); T(o, 'sine', 150, 60, .09, .5); H(o, 'bandpass', 2100, 1200, .03, .3); }
     if (name === 'fall') { o = this.from(at, .3); H(o, 'lowpass', 260, 90, .18, 1.6); H(o, 'lowpass', 500, 150, .12, .7, .16); }
     if (name === 'hurt') { o = this.from(null, .1); H(o, 'lowpass', 700, 120, .16, 1.3); T(o, 'sine', 95, 45, .2, .9); }
     if (name === 'gasp') { o = this.from(at, .3, wall); H(o, 'bandpass', 1100, 2300, .22, .35, 0, 3); }

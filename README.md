@@ -12,12 +12,16 @@ The mission has three floors joined by a real staircase:
 
 Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine, or take the rifle itself (F, or the button that appears): 20 rounds, a red-dot sight, and it keeps firing while you hold the trigger. When it is empty you go back to the pistol. A gunman you leave behind can turn up again later.
 
+Come up behind a gunman who hasn't noticed you, crouched and with the torch off, and you can take him down quietly (F, or the button that appears).
+
+**Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power. The most waves you have held is kept for each difficulty.
+
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
 - `js/flat.js`: the three floor plans, the stairwell, doors, the lift, furniture, what bullets pass through, path finding
-- `js/mission.js`: the mission floor by floor, the endings, the difficulties and the daily rules. Start here to change how hard it is
+- `js/mission.js`: the mission floor by floor, the endings, the difficulties, the daily rules and the waves (`HOLD`). Start here to change how hard it is
 - `js/minds.js`: how the gunmen and neighbour behave (reaction times and accuracy are here; `through` is shooting through walls, `fix` is going to the fuse box, `odds` decides who gives up)
-- `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift)
+- `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift; `wave` and `waves` run Hold out)
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
