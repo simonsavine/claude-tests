@@ -37,7 +37,9 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/flashbang.js`: how a flashbang flies, who it blinds and for how long, and the throwing hand (the numbers are in `FLASH` at the top)
 - `js/range.js`: the figures on the practice range. Where they stand is `targets` in `js/flat.js`
 - `js/clothes.js`: the coats, scarf and shoes in the hall
+- `js/hands.js`, `js/hand-shape.js`: your own hands: the sculpted shape (from the WebXR input profiles, MIT licence, turned into a script by `tools/hand/make.py`), the skin, nails and sleeves. Their poses are in `js/gun.js`
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
+- `js/real.js`, `js/men.js`, `js/folk.js`: the realistic people. `real.js` fits a body onto the joints that `people.js` moves; `men.js` (gunmen) and `folk.js` (the three neighbours and witnesses) are the shapes, pictures and recorded walk, made by the scripts in `tools/people/` (do not edit them by hand). `real:` in a look in `main.js` says which body it uses, and `pale:` how far the torch dims for light skin and clothes
 - `js/audio.js`: synthesised sound
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
 - `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
@@ -47,6 +49,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/guns.js`, `js/gunshots.js`: the sound of the guns, from recordings of real ones (CC0; authors listed at the top of `js/gunshots.js`), stored as MP3. `tools/gun-sounds` builds them: `cook.py` layers the recordings, `pack.py` writes the file
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0). To make more in the same voices, see `tools/voices`
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
+- `vendor/rocketbox-LICENSE.txt`: the people's bodies, clothes and walk come from the Microsoft Rocketbox avatar library (MIT, Copyright 2020 Microsoft)
 
 On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you, or was until a flashbang blinded him; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 

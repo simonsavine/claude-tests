@@ -10,9 +10,9 @@ const Air = {
     const beat = Math.floor(u / .36), v = u - beat * .36, deep = SOFT ? .12 : .35 + hash(n * 7 + beat, 3) * .55, held = .04 + hash(n + beat, 9) * .09; if (hash(n * 3 + beat, 13) > .25) k *= v < held ? 1 - deep : 1 + .16 * Math.exp(-(v - held) * 26) - deep * .3 * Math.exp(-(v - held) * 9); return this.lit = k;
   },
   // The torch's light comes back off a wall in that wall's own colour
-  tint(c, hit, at, dt) {
+  tint(c, hit, at, dt, who) { // who: a person in the beam, who gives back plain warm light
     if (!hit) return; const r = roomAt(at.x, at.z), s = hit.s; let to = r === 'stairs' || r === 'corridor' ? (at.y % STOREY + STOREY) % STOREY < 1.2 ? '#cfe6cf' : '#fff0d2' : { living: '#ffc796', bedroom: '#dbe2ec', bathroom: '#e6f4ea', kitchen: '#fff0c4', study: '#e4e6be', hall: '#ffe6bc' }[PLAN.skin?.[r] || r] || '#ffdcb4';
-    if (s.door) to = s.door.metal ? '#ff8f74' : s.door.id === 'front' ? '#ffb27a' : '#fff0d8'; else if (hit.n.y > .5 && r !== 'stairs' && r !== 'corridor' && r !== 'bathroom') to = '#ffc48c'; else if (s.kind === 'cloth') to = '#e0dccb'; c.lerp(this.to.set(to), Math.min(1, dt * 9));
+    if (who) to = '#ffdcb4'; else if (s.door) to = s.door.metal ? '#ff8f74' : s.door.id === 'front' ? '#ffb27a' : '#fff0d8'; else if (hit.n.y > .5 && r !== 'stairs' && r !== 'corridor' && r !== 'bathroom') to = '#ffc48c'; else if (s.kind === 'cloth') to = '#e0dccb'; c.lerp(this.to.set(to), Math.min(1, dt * 9));
   },
   to: new THREE.Color(),
 
