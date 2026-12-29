@@ -43,8 +43,10 @@ const Sound = {
       this.bank = {}; for (const k in this.takes) this.bank[k] = this.takes[k].map(t => { const q = a.createBuffer(t.length, t[0].length, RATE); t.forEach((d, i) => q.copyToChannel(d, i)); return q; });
       this.said = {}; this.voices(this.tongue || 'en');
       const L = a.sampleRate * 1.1, ir = a.createBuffer(2, L, a.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / a.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (.55 * Math.exp(-t * 3) + .06); q[i] = lp * (Math.exp(-t * 9) + .16 * Math.exp(-t * 3.4)); } }
-      this.room = a.createConvolver(); this.room.buffer = ir; const g = a.createGain(); g.gain.value = .9; this.echo = g; this.room.connect(g).connect(this.muffle);
-      const hum = this.loop('lowpass', 130, .16), wind = this.loop('bandpass', 420, .018), lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .012; lfo.connect(lg).connect(wind.gain); lfo.start(); this.heart = 0;
+      const big = a.createBuffer(2, a.sampleRate * 2, a.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = big.getChannelData(ch); let lp = 0; for (let i = 0; i < q.length; i++) { const t = i / a.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (.5 * Math.exp(-t * 1.6) + .05); q[i] = lp * (.55 * Math.exp(-t * 7) + .3 * Math.exp(-t * 2.6)) * Math.min(1, t / .006); } for (const [ms, k] of [[7.1, .5], [11.9, .42], [18.3, .34], [29, .26], [41, .2], [58, .15]]) q[Math.round((ms + ch * 1.3) / 1000 * a.sampleRate)] += k * (ch ? -1 : 1); }
+      this.room = a.createGain(); const g = a.createGain(); g.gain.value = .9; this.echo = g; g.connect(this.muffle); const wing = [ir, big].map((b, i) => { const c = a.createConvolver(), w = a.createGain(); c.buffer = b; w.gain.value = i ? 0 : 1; this.room.connect(w).connect(c).connect(g); return w.gain; }); // two places to ring in: a furnished room, and bare tiles and concrete
+      this.space = k => { if (this.bare === k) return; this.bare = k; wing[0].setTargetAtTime(Math.sqrt(1 - k), a.currentTime, .12); wing[1].setTargetAtTime(Math.sqrt(k), a.currentTime, .12); };
+      const hum = this.loop('lowpass', 130, .1), wind = this.loop('bandpass', 420, .018), lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .012; lfo.connect(lg).connect(wind.gain); lfo.start(); this.heart = 0; Air.start(a);
     } catch { this.ctx = null; }
   },
   voices(lang) { // one set of spoken lines per language, unpacked the first time it is wanted
@@ -74,7 +76,7 @@ const Sound = {
     if (name === 'pistol') this.take(this.from(null, .22, false, this.loud), 'pistol', .95);
     if (name === 'rifle') this.take(this.from(at, .5, wall, this.loud), 'rifle', 1.5);
     if (name === 'whip') { o = this.from(at, .1); H(o, 'bandpass', 5200, 1500, .07, .7, 0, 2); }
-    if (name === 'step') { o = this.from(at, .16, wall); H(o, 'lowpass', 420 * r(), 130, .07, at ? .85 : .3); H(o, 'bandpass', 2300 * r(), 1500, .035, at ? .12 : .04, .02); }
+    if (name === 'step') { o = this.from(at, .16, wall); H(o, 'lowpass', 420 * r(), 130, .07, at ? .85 : .3); H(o, 'bandpass', 2300 * r(), 1500, .035, at ? .12 : .04, .02); Air.one(o, Air.under(at || this.ear), at ? .5 : .13); }
     if (name === 'impact') { o = this.from(at, .3); H(o, 'bandpass', 1700 * r(), 500, .08, .8); H(o, 'highpass', 3500, 2500, .12, .16, .03); }
     if (name === 'metalhit') { o = this.from(at, .4); H(o, 'highpass', 3000, 2000, .05, .5); T(o, 'triangle', 2300 * r(), 2100, .22, .2); T(o, 'sine', 3710 * r(), 3600, .3, .12); }
     if (name === 'glass') { o = this.from(at, .4); for (let i = 0; i < 9; i++) T(o, 'sine', 2600 + Math.random() * 4200, 2400 + Math.random() * 3000, .05 + Math.random() * .1, .12, Math.random() * .25); H(o, 'highpass', 4000, 3500, .18, .5); }
@@ -90,7 +92,8 @@ const Sound = {
     if (name === 'starter') { o = this.from(at, .4, wall); for (let i = 0; i < 6; i++) { H(o, 'lowpass', 420, 160, .13, 1.1, i * .17); T(o, 'sawtooth', 74, 58, .13, .16, i * .17); } T(o, 'sawtooth', 38, 98, .7, .3, 1.02); H(o, 'lowpass', 240, 700, .7, .9, 1.02); }
     if (name === 'gate') { o = this.from(at, .5, wall); for (let i = 0; i < 16; i++) H(o, 'bandpass', 2400 + Math.random() * 2200, 1500, .03, .3 * (1 - i / 22), i * .05 + Math.random() * .02, 9); T(o, 'triangle', 310, 190, .18, .22, .84); H(o, 'bandpass', 900, 500, .12, .8, .84, 3); }
     if (name === 'keys') { o = this.from(at, .3, wall); for (let i = 0; i < 7; i++) T(o, 'triangle', 3100 + Math.random() * 2600, 2800, .06, .05, i * .045 + Math.random() * .02); }
-    if (name === 'creak') { o = this.from(at, .35, wall); for (let i = 0; i < 9; i++) T(o, 'sawtooth', 190 + i * 14 + Math.random() * 60, 180 + i * 16, .05, .035, .06 + i * .045 + Math.random() * .02); H(o, 'lowpass', 300, 160, .5, .2); }
+    if (name === 'creak') { o = this.from(at, .35, wall); const red = Math.abs(at.z - 9.5) < .1; if (red || !Air.one(o, 'hinge', .2)) for (let i = 0; i < 9; i++) T(o, 'sawtooth', 190 + i * 14 + Math.random() * 60, 180 + i * 16, .05, .035, .06 + i * .045 + Math.random() * .02); H(o, 'lowpass', 300, 160, .5, .2); if (red) Air.one(o, 'hinge', .13, .55); }
+    if (name === 'shut' || name === 'slam') { const iron = name === 'slam'; o = this.from(at, iron ? .8 : .4, wall); Air.one(o, 'shut', iron ? .9 : .55, iron ? .72 : 1); H(o, 'bandpass', 1900, 1300, .03, iron ? .8 : .45, .012, 3); if (iron) { T(o, 'triangle', 212, 190, .35, .3); T(o, 'sine', 388, 380, .5, .1); } }
     if (name === 'blow') { o = this.from(at, .12); H(o, 'lowpass', 900, 160, .08, 1.1); T(o, 'sine', 150, 60, .09, .5); H(o, 'bandpass', 2100, 1200, .03, .3); }
     if (name === 'fall') { o = this.from(at, .3); H(o, 'lowpass', 260, 90, .18, 1.6); H(o, 'lowpass', 500, 150, .12, .7, .16); }
     if (name === 'hurt') { o = this.from(null, .1); H(o, 'lowpass', 700, 120, .16, 1.3); T(o, 'sine', 95, 45, .2, .9); }
