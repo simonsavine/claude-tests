@@ -154,7 +154,7 @@
     for (const m of people()) m.hear(spotOf(p), 99, 'shot'); hud();
   }
   function inHands(what) { // what: 'long', a rifle you took, or 'short', your pistol
-    P().hands = what; const L = what === 'long'; gun.long.g.visible = L; gun.body.visible = !L; gun.right.position.set(...L ? LONG.hand : [0, 0, 0]); gun.flash.position.set(...L ? LONG.flash : [0, .001, -.19]); if (L) gun.left.pose(HANDS.fore); gun.idle = false;
+    P().hands = what; const L = what === 'long'; gun.long.g.visible = L; gun.body.visible = !L; gun.right.position.set(...L ? LONG.hand : [0, 0, 0]); gun.firing.pose(L ? FIRING_LONG : FIRING); gun.flash.position.set(...L ? LONG.flash : [0, .001, -.19]); if (L) gun.left.pose(HANDS.fore); gun.idle = false;
   }
   // ---- help for thumbs. None of it says who is who: slowing down works on both people, and only a shot already fired bends.
   function nearest(m) { // where your aim passes closest to someone's body, if you can see them

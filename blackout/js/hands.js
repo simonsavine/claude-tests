@@ -1,6 +1,6 @@
 // Your own two hands: a sculpted hand (js/hand-shape.js) on a set of bones, its skin and nails, and jacket sleeves. The poses live in gun.js.
 // The left hand at rest lies palm down: fingers straight along -z, thumb toward +x, wrist at the origin. The right hand is the same hand in a mirror.
-const HAND_THUMB = [[.0255, -.015, -.032], [.043, -.012, -.05], [.055, -.014, -.078], [.061, -.015, -.103]], HAND_NAIL = [.62, .78, 0], HAND_SKIN = '#c08e70', HAND_JACKET = '#59604f'; // the thumb with every joint at zero, and which way its nail faces then
+const HAND_THUMB = [[.0255, -.015, -.032], [.043, -.012, -.05], [.055, -.014, -.078], [.061, -.015, -.103]], HAND_NAIL = [.62, .78, 0], HAND_SKIN = '#c98d69', HAND_JACKET = '#59604f'; // the thumb with every joint at zero, and which way its nail faces then
 
 // The skin is drawn from where each point sits along its finger (1 and 2 are the joints, 3 is near the tip), so creases and nails stay put however the hand bends.
 const SKIN_PARS = `varying vec4 vFin; varying vec3 vRest;
@@ -14,7 +14,7 @@ float creases(vec4 f,float wob){float s=f.z+wob,b=smoothstep(-.001,.004,f.y),bow
   a+=(1.-b)*(ln(s,1.,.03)+ln(s,1.07,.022)*.6+ln(s,2.,.035)+ln(s,.35,.03)*.7); return a*f.w;}
 `;
 function skinMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .56, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 });
   m.onBeforeCompile = p => {
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fin; varying vec4 vFin; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin=fin; vRest=position;');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\n' + SKIN_PARS)
@@ -23,12 +23,12 @@ function skinMaterial() {
 
         diffuseColor.rgb*=mix(vec3(.90,.84,.82),vec3(1.07,1.05,1.03),blot)*(.94+.12*fine); diffuseColor.rgb*=1.-vec3(.10,.15,.16)*min(cr,1.);
         float t=(vFin.z-2.72); vec3 plate=mix(vec3(.60,.31,.225),vec3(.64,.39,.30),smoothstep(-.12,-.20,t+vFin.x*vFin.x*3500.)); plate=mix(plate,vec3(.66,.50,.39),smoothstep(.215,.235,t+vFin.x*vFin.x*1200.)); diffuseColor.rgb=mix(diffuseColor.rgb,plate,nl);
-        float skinH=-cr*.00020*see+(fine-.5)*.00010*see+(por-.5)*.00004*see+(n3(vRest*260.)-.5)*.00018; skinH=mix(skinH,.00030,nl);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor+(por-.5)*.16+cr*.15,.30,nl);')
+        float skinH=-cr*.00020*see+(fine-.5)*.00005*see+(n3(vRest*260.)-.5)*.00005; skinH=mix(skinH,.00030,nl);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.60+(por-.5)*.12*see+cr*.12,.34,nl);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec2 dh=vec2(dFdx(skinH),dFdy(skinH))*smoothstep(.05,.4,abs(dot(normal,normalize(vViewPosition)))); vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2); normal=normalize(abs(dt)*normal-gr); }`)
       // blood under the skin: the edge of the light goes warm instead of grey
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lit=dot(reflectedLight.directDiffuse,vec3(.33)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.10,.018,.008)*(1.-nl)*lit/(lit+.12); }');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lit=dot(reflectedLight.directDiffuse,vec3(.33)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.10,.018,.008)*(1.-nl)*lit/(lit+.12); vec3 warm=mix(vec3(1.),vec3(1.13,.99,.89),1.-nl); reflectedLight.directDiffuse*=warm; reflectedLight.indirectDiffuse*=warm*1.25; }');
   };
   m.customProgramCacheKey = () => 'skin'; return m;
 }
@@ -73,8 +73,8 @@ function shapeHand() {
   }
   geo.computeVertexNormals(); for (const [k, a, s] of [['fin', fin, 4], ['color', col, 3], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) geo.setAttribute(k, new THREE.BufferAttribute(a, s));
   // the sleeve: a jacket with a stitched cuff, open at the wrist, creased where the arm bends it
-  const line = [[.027, .078], [.0315, .058], [.0335, .0525], [.0365, .0522], [.0372, .055], [.0368, .066], [.0370, .078], [.0360, .0795], [.0372, .082], [.0405, .10], [.0420, .125], [.0435, .16], [.0455, .21], [.048, .28], [.052, .40]], ring = 40, lines = new THREE.CatmullRomCurve3(line.map(([r, z]) => v3(r, z, 0)), false, 'catmullrom', .35).getPoints(76), sp = [], sc = [], st = [], su = [], jc = srgb(HAND_JACKET);
-  lines.forEach((l, i) => { for (let k = 0; k <= ring; k++) { const a = k / ring * 6.28318, w = clampT((l.y - .086) / .03), f = w * (.0045 * (noise(Math.cos(a) * 1.4 + 20 + l.y * 9, l.y * 62 + Math.sin(a) * 1.5 + 20, 9999) - .5) + .0022 * (noise(Math.cos(a) * 3 + 50, l.y * 150 + Math.sin(a) * 3 + 60, 9999) - .5)) * 2, r = l.x + f, seam = Math.min(1, Math.abs(l.y - .0735) / .0012), u = (i < 12 ? .45 : 1) * (.72 + .28 * seam) * (1 + f * 45); sp.push(Math.cos(a) * r * 1.04, Math.sin(a) * r * .96 - .004, l.y - .012); sc.push(jc.r * u, jc.g * u, jc.b * u); su.push(a * .04, l.y); if (i && k) { const q = i * (ring + 1) + k; st.push(q, q - 1, q - ring - 2, q, q - ring - 2, q - ring - 1); } } });
+  const line = [[.026, .078], [.0300, .058], [.0315, .0525], [.0338, .0522], [.0344, .055], [.0338, .066], [.0338, .078], [.0328, .0795], [.0338, .082], [.0365, .10], [.0378, .125], [.0390, .16], [.0405, .21], [.043, .28], [.047, .40]], ring = 40, lines = new THREE.CatmullRomCurve3(line.map(([r, z]) => v3(r, z, 0)), false, 'catmullrom', .35).getPoints(76), sp = [], sc = [], st = [], su = [], jc = srgb(HAND_JACKET);
+  lines.forEach((l, i) => { for (let k = 0; k <= ring; k++) { const a = k / ring * 6.28318, w = clampT((l.y - .086) / .03), f = w * (.0045 * (noise(Math.cos(a) * 1.4 + 20 + l.y * 9, l.y * 62 + Math.sin(a) * 1.5 + 20, 9999) - .5) + .0022 * (noise(Math.cos(a) * 3 + 50, l.y * 150 + Math.sin(a) * 3 + 60, 9999) - .5)) * 2, r = l.x + f, seam = Math.min(1, Math.abs(l.y - .0735) / .0012), u = (i < 12 ? .45 : 1) * (.72 + .28 * seam) * (1 + f * 45); sp.push(Math.cos(a) * r * 1.04, Math.sin(a) * r * .96 - .004, l.y - .027); sc.push(jc.r * u, jc.g * u, jc.b * u); su.push(a * .04, l.y); if (i && k) { const q = i * (ring + 1) + k; st.push(q, q - 1, q - ring - 2, q, q - ring - 2, q - ring - 1); } } });
   const sleeve = new THREE.BufferGeometry(); sleeve.setIndex(st); for (const [k, a, z] of [['position', sp, 3], ['color', sc, 3], ['uv', su, 2]]) sleeve.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); sleeve.computeVertexNormals(); { const N = sleeve.attributes.normal; for (let i = 0; i < lines.length; i++) { const a = i * (ring + 1), b = a + ring, m = v3().fromBufferAttribute(N, a).add(v3().fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, m.x, m.y, m.z); N.setXYZ(b, m.x, m.y, m.z); } }
   return { names, bones, bind: names.map(k => bind[k]), geo, sleeve };
 }
@@ -86,6 +86,6 @@ class Hand {
   pose(p) { // p: where the wrist is, how the palm turns, how far each joint bends, and which way the forearm runs. p.i, if given, bends the first finger on its own
     const B = this.b, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...p.r, 'YXZ')); B.palm.position.set(...p.p); B.palm.quaternion.copy(q);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) B['f' + i + j].rotation.set(i || !p.i ? -p.f[j] - (p.g ? p.g[j] * i : 0) : -p.i[j], j ? 0 : (1.4 - i) * -.05 * (p.s ?? 0) + (i || !p.i ? 0 : p.i[3] || 0), 0);
-    for (let j = 0; j < 3; j++) B['t' + j].rotation.set(...p.t.slice(j * 3, j * 3 + 3)); B.arm.quaternion.copy(q.invert()).multiply(new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), v3(...p.a).normalize()));
+    for (let j = 0; j < 3; j++) B['t' + j].rotation.set(...p.t.slice(j * 3, j * 3 + 3)); B.arm.quaternion.setFromUnitVectors(v3(0, 0, 1), v3(...p.a).normalize().applyQuaternion(q.invert())); // the forearm turns with the palm, as it does in life
   }
 }

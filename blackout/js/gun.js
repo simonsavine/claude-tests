@@ -20,7 +20,7 @@ function buildPistol(mats) {
   const skin = skinMaterial(), cloth = sleeveMaterial(), left = new Hand(skin, cloth), firing = new Hand(skin, cloth, true), right = firing.root; firing.pose(FIRING); g.add(right, left.root); const old = mag.clone(); old.visible = false; g.add(old); // old: the empty magazine, falling
   const flash = new THREE.Group(), ft = flashTex(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); if (i) { m.rotation.y = Math.PI / 2; m.rotation.x = i * 1.57; m.position.z = -.06; m.scale.set(1, .5, 1); } flash.add(m); } flash.position.set(0, .001, -.19); flash.visible = false; g.add(flash);
   const body = new THREE.Group(); body.add(...g.children.filter(o => o !== right && o !== left.root && o !== flash)); g.add(body); const long = buildLong(cut, steel, poly, bright); long.g.visible = false; g.add(long.g);
-  g.traverse(o => o.layers.set(1)); return { g, body, slide, mag, old, left, right, lens, flash, long };
+  g.traverse(o => o.layers.set(1)); return { g, body, slide, mag, old, left, right, firing, lens, flash, long };
 }
 
 // A rifle taken from one of them, as you see it when you hold it. Same space as the pistol: the dot of its sight sits where the pistol's sights do.
@@ -44,17 +44,18 @@ function buildLong(cut, steel, poly, bright) {
 
 // Hand shapes, in gun space. r is (x, y, z) in YXZ order: z = 90 degrees turns the palm to face right, thumb up.
 const HANDS = {
-  grip: { p: [-.044, -.062, .09], r: [-.35, .05, 1.5], f: [.25, 1.3, .9], g: [.03, 0, 0], t: [0, 0, 0, 0, .1, 0, 0, .1, 0], a: [-.3, -.33, .8] },
+  grip: { p: [-.044, -.062, .09], r: [-.35, .05, 1.5], f: [.25, 1.3, .9], g: [.03, 0, 0], t: [.05, .15, 0, 0, .1, 0, 0, 0, 0], a: [-.36, -.56, .76] },
   hold: { p: [-.036, -.158, .078], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   slap: { p: [-.012, -.166, .09], r: [.12, -.1, 2.95], f: [.25, .35, .25], g: [.03, .03, 0], t: [0, -.3, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.65, .65], s: 1 },
   belt: { p: [-.17, -.46, .12], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   fore: { p: [-.052, -.088, -.165], r: [.12, -.62, 2.55], f: [.62, .95, .6], g: [.02, 0, 0], t: [0, 0, 0, -.1, .15, 0, -.1, .1, 0], a: [-.35, -.42, .75] },
   open: { p: [-.075, -.12, .07], r: [.1, -.1, 1.5], f: [.25, .5, .3], g: [.03, .02, 0], t: [0, -.35, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.5, .8], s: 1 },
-  thumb: { p: [-.036, -.083, .064], r: [-.06, -.06, 1.5], f: [.42, 1.2, .7], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.3, -.33, .8] }
+  thumb: { p: [-.044, -.058, .088], r: [-.31, .05, 1.5], f: [.2, 1.15, .85], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.36, -.56, .76] }
 };
 const MAG_AXIS = [0, -.984, .179], shift = (h, x, y, z) => ({ ...h, p: [h.p[0] + x, h.p[1] + y, h.p[2] + z] }), along = (h, k, x = 0) => shift(h, x, MAG_AXIS[1] * k, MAG_AXIS[2] * k);
 // The right hand round the grip, first finger along the trigger. It is posed as a left hand and shown in a mirror, so x runs the other way.
-const FIRING = { p: [-.006, -.056, .122], r: [-.12, .23, 1.5], f: [.24, 1.45, 1.05], g: [.02, 0, 0], i: [.2, .4, .6, 0], t: [-.75, .3, 0, -.15, .1, 0, -.1, .1, 0], a: [-.2, -.32, .9] };
+const FIRING = { p: [-.006, -.056, .122], r: [-.12, .23, 1.5], f: [.24, 1.45, 1.05], g: [.02, 0, 0], i: [.2, .4, .6, 0], t: [-.42, .1, 0, 0, -.05, 0, 0, 0, 0], a: [-.27, -.56, .8] };
+const FIRING_LONG = { ...FIRING, t: [-.5, .3, 0, -.05, .25, 0, -.05, .25, 0] }; // on the rifle the thumb wraps round the grip
 // A smooth curve through keys [time, value, hit]. It keeps moving through each key instead of stopping there; `hit` marks an impact: arrive fast, stop dead.
 function curve(t, K) {
   const n = K.length - 1; if (t <= K[0][0]) return K[0][1]; if (t >= K[n][0]) return K[n][1]; let i = 1; while (t > K[i][0]) i++; const [t0, a] = K[i - 1], [t1, b, hit] = K[i], h = t1 - t0, u = (t - t0) / h, sec = (b - a) / h;
