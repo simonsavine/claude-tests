@@ -34,7 +34,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/range.js`: the figures on the practice range. Where they stand is `targets` in `js/flat.js`
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
-- `js/real.js`, `js/men.js`: the realistic gunmen. `real.js` fits the body onto the joints that `people.js` moves; `men.js` is its shape, pictures and recorded walk, made by the scripts in `tools/people/` (do not edit it by hand). A look with `real: true` in `main.js` uses it
+- `js/real.js`, `js/men.js`, `js/folk.js`: the realistic people. `real.js` fits a body onto the joints that `people.js` moves; `men.js` (gunmen) and `folk.js` (the three neighbours and witnesses) are the shapes, pictures and recorded walk, made by the scripts in `tools/people/` (do not edit them by hand). `real:` in a look in `main.js` says which body it uses, and `pale:` how far the torch dims for light skin and clothes
 - `js/audio.js`: synthesised sound
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
 - `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
@@ -43,7 +43,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/words.js`: every phrase the game shows, in French. The code is written in English and looks phrases up here. The language switch is in the main menu
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0). To make more in the same voices, see `tools/voices`
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
-- `vendor/rocketbox-LICENSE.txt`: the gunmen's body, clothes and walk come from the Microsoft Rocketbox avatar library (MIT, Copyright 2020 Microsoft)
+- `vendor/rocketbox-LICENSE.txt`: the people's bodies, clothes and walk come from the Microsoft Rocketbox avatar library (MIT, Copyright 2020 Microsoft)
 
 On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you, or was until a flashbang blinded him; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
