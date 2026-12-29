@@ -28,13 +28,15 @@ function renderHandling(kind) { // magazine and slide, built from the same steel
   const N = Math.round(.32 * RATE), d = new Float32Array(N), scrape = (from, to, f, g) => { let l = 0, b = 0; const k = 6.283 * f / RATE; for (let i = Math.round(from * RATE); i < to * RATE; i++) { const u = (i / RATE - from) / (to - from); l += k * b; const h = (Math.random() * 2 - 1) - l - .7 * b; b += k * h; d[i] += b * g * Math.sin(u * Math.PI); } };
   if (kind === 'magout') { clack(d, 0, .12, 1.15, .7); scrape(.012, .1, 2600, .1); } if (kind === 'magin') { scrape(0, .05, 2100, .12); clack(d, .05, .3, .72, .9); let p = 0; for (let i = Math.round(.05 * RATE); i < N; i++) { const t = i / RATE - .05; p += 6.283 * (95 + 120 * Math.exp(-t / .012)) / RATE; d[i] += Math.sin(p) * Math.exp(-t / .022) * .5; } }
   if (kind === 'slide') { scrape(0, .022, 3000, .14); clack(d, .022, .42, .9, 1.3); clack(d, .028, .2, 1.2, .8); } if (kind === 'magfall') { clack(d, 0, .1, .8, 1.4); clack(d, .085, .06, .9, 1.2); clack(d, .15, .03, 1, 1); }
-  if (kind === 'pump') { scrape(0, .07, 1900, .16); clack(d, .07, .34, .68, 1); scrape(.15, .21, 2300, .15); clack(d, .215, .42, .78, 1); }
+  const thud = (at, f, len, g) => { let p = 0; for (let i = Math.round(at * RATE); i < N; i++) { const t = i / RATE - at; p += 6.283 * f * (1 + 1.4 * Math.exp(-t / .009)) / RATE; d[i] += Math.sin(p) * Math.exp(-t / len) * g; } };
+  if (kind === 'pumpback') { scrape(0, .014, 1700, .4); clack(d, .012, .62, .52, 1.5); clack(d, .021, .34, .8, 1); thud(.012, 210, .03, .75); } if (kind === 'pumpfwd') { scrape(0, .013, 2300, .4); clack(d, .012, .8, .62, 1.7); clack(d, .019, .5, .98, 1.2); thud(.012, 260, .034, .95); } // the pump: yanked back, then slammed home
+  if (kind === 'shellin') { scrape(0, .035, 1500, .2); clack(d, .035, .3, 1.05, .7); thud(.035, 320, .014, .4); }
   for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * 1.4) * Math.min(1, (N - i) / 1200); return [d];
 }
 // All sound is synthesised. Shots are layered: a crack, a body, a thump, and the room ringing after.
 const Sound = {
   vol: .8, ctx: null, takes: {}, last: {},
-  prepare() { for (const k in SHOTS) this.takes[k] = Array.from({ length: 5 }, () => renderShot(SHOTS[k])); for (const k of ['magout', 'magin', 'slide', 'magfall', 'pump']) this.takes[k] = [0, 1].map(() => renderHandling(k)); },
+  prepare() { for (const k in SHOTS) this.takes[k] = Array.from({ length: 5 }, () => renderShot(SHOTS[k])); for (const k of ['magout', 'magin', 'slide', 'magfall', 'pumpback', 'pumpfwd', 'shellin']) this.takes[k] = [0, 1].map(() => renderHandling(k)); },
   ear: { x: 0, z: 0, yaw: 0 },
   start() {
     if (this.ctx) { this.ctx.resume().catch(() => {}); return; }
@@ -76,7 +78,7 @@ const Sound = {
     if (name === 'pistol') this.take(this.from(null, .22, false, this.loud), 'pistol', .95);
     if (name === 'rifle') this.take(this.from(at, .5, wall, this.loud), 'rifle', 1.5);
     if (name === 'shotgun') this.take(this.from(at, .5, wall, this.loud), 'shotgun', at ? 1.6 : 1.25);
-    if (name === 'pump') this.take(this.from(at, .15, wall), 'pump', .8);
+    if (name === 'pumpback' || name === 'pumpfwd') this.take(this.from(at, .3, wall), name, 1.15); if (name === 'shellin') this.take(this.from(at, .12), name, .7);
     if (name === 'whip') { o = this.from(at, .1); H(o, 'bandpass', 5200, 1500, .07, .7, 0, 2); }
     if (name === 'step') { o = this.from(at, .16, wall); H(o, 'lowpass', 420 * r(), 130, .07, at ? .85 : .3); H(o, 'bandpass', 2300 * r(), 1500, .035, at ? .12 : .04, .02); }
     if (name === 'impact') { o = this.from(at, .3); H(o, 'bandpass', 1700 * r(), 500, .08, .8); H(o, 'highpass', 3500, 2500, .12, .16, .03); }
@@ -84,6 +86,7 @@ const Sound = {
     if (name === 'glass') { o = this.from(at, .4); for (let i = 0; i < 9; i++) T(o, 'sine', 2600 + Math.random() * 4200, 2400 + Math.random() * 3000, .05 + Math.random() * .1, .12, Math.random() * .25); H(o, 'highpass', 4000, 3500, .18, .5); }
     if (name === 'flesh') { o = this.from(at, .12); H(o, 'lowpass', 900, 200, .07, 1.1); T(o, 'sine', 120, 60, .08, .6); }
     if (name === 'shell') { o = this.from(at, .3); for (let i = 0; i < 3; i++) { const t = i * .11 / (1 + i * .3); T(o, 'sine', 5200 * r(), 4900, .06, .09 / (i + 1), t); T(o, 'sine', 7900 * r(), 7600, .04, .05 / (i + 1), t); } }
+    if (name === 'hull') { o = this.from(at, .25); for (let i = 0; i < 3; i++) { const t = i * .12 / (1 + i * .3); T(o, 'triangle', 1150 * r(), 820, .03, .12 / (i + 1), t); H(o, 'bandpass', 2300 * r(), 1500, .02, .16 / (i + 1), t, 3); } }
     if (name === 'dry') { o = this.from(null, .1); H(o, 'bandpass', 3200, 2600, .025, .4, 0, 3); T(o, 'square', 1500, 900, .015, .05); }
     if (name === 'magout') this.take(this.from(at, .15, wall), 'magout', at ? .9 : .55);
     if (name === 'magin' || name === 'slide' || name === 'magfall') this.take(this.from(at, .15), name, name === 'magfall' ? .35 : .6);

@@ -1,0 +1,4 @@
+numpy
+pyworld
+sherpa-onnx==1.13.8
+soundfile
