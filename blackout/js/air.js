@@ -56,7 +56,7 @@ const Air = {
     const r = roomAt(at.x, at.z); if (r === 'stairs' || r === 'corridor' || !r) return 'hard'; if (FURNITURE.some(f => f.k === 'rug' && Math.abs(at.x - f.x) < f.w / 2 && Math.abs(at.z - f.z) < f.d / 2)) return 'pile';
     return { terrazzo: 'hard', lino: 'hard', bathfloor: 'hard', felt: 'hard', carpet: 'pile', parquet: 'boards' }[PLAN.floors?.[r] || { kitchen: 'lino', bathroom: 'bathfloor', bedroom: 'carpet' }[r]] || 'boards';
   },
-  thunder(k) { const a = Sound.ctx; if (!a || a.state !== 'running' || !this.bus) return; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = (260 + 1500 * k * k) * (this.room > .5 ? 1 : .55); f.connect(this.bus); this.one(f, 'thunder', .5 + .75 * k, .8 + .2 * k); },
+  thunder(k) { const a = Sound.ctx; if (!a || a.state !== 'running' || !this.bus) return; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = (260 + 1500 * k * k) * (this.room > .5 ? 1 : .55); f.connect(this.bus); this.one(f, 'thunder', .4 + .5 * k, .8 + .2 * k); },
   drop: 2, bark: 38,
   hear(dt, G, e, flat, r, open, mode) {
     const a = Sound.ctx, L = this.loops; if (!a || !L || a.state !== 'running') return; const now = a.currentTime, set = (q, v, k = .35) => q.setTargetAtTime(v, now, k), well = r === 'stairs', bare = well || r === 'corridor'; set(this.bus.gain, mode === 'play' && !open ? 1 : 0, .5);
