@@ -11,17 +11,21 @@ The mission has three floors and the roof, joined by a real staircase:
 3. **Flat 20.** Three men are holding the witness. Get the witness to the stairs.
 4. **The roof.** Start the generator behind the lift housing so the helicopter can find you, hold on for a minute with the witness, then bring them into its light.
 
-Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine, or take the rifle itself (F, or the button that appears): 20 rounds, a red-dot sight, and it keeps firing while you hold the trigger. When it is empty you go back to the pistol. A gunman you leave behind can turn up again later.
+Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine, or take the rifle itself (F, or the button that appears): 20 rounds, a red-dot sight, and it keeps firing while you hold the trigger. In flats 16 and 20, and in every second wave of Hold out, one of them carries a pump shotgun you can take instead: six shells, deadly close up, weak at a distance (`SHOT` in `js/gun.js`). When it and its spare shells are used up you go back to the pistol. A gunman you leave behind can turn up again later.
 
 Come up behind a gunman who hasn't noticed you, crouched and with the torch off, and you can take him down quietly (F, or the button that appears).
 
 **Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. After each wave the game waits while you choose one of three upgrades (`PERKS` in `js/mission.js`). The most waves you have held is kept for each difficulty.
 
+**The shotgun** loads one shell at a time (R, or the Reload button), and firing stops the loading so you can shoot. The man who carries it has six spare shells, and you can carry twelve. After every shot, and after loading an empty gun, the pump is yanked back and slammed home. The timing is in `SHOT.rack` and `SHOT.load`, and the movement in `rackAt` and `LOADING`, all in `js/gun.js`.
+
+**A rifle you take** holds 20 rounds and reloads like the pistol: R, or the Reload button. Every gunman carries one spare rifle magazine, which you get with his rifle or by walking over him, and you can carry two (`CLIPS` in `js/main.js`). When the rifle and its spares are empty you go back to the pistol. The timing of the reload is in `RIFLE` in `js/gun.js`.
+
 **Flashbangs** (G, or the Flash button) go where you look and go off about a second and a half after you let go. A gunman who can see the bang can't see, hear or shoot for up to 4.6 seconds, less if he is far away or facing the other way; while it lasts he is easier to talk down and can be taken down from any side. Look away or take cover, because it blinds you too. You start with two, find another on each new floor and after each wave, and can carry three.
 
 **Run at a closed door** that opens away from you and you burst through it, and a gunman right behind it is stunned for a moment. It is loud. On a phone, **raising your sights close to a corner leans you round it**.
 
-The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle on the bench and you never run out. It does not touch your saved run or your best times.
+The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle and a shotgun on the bench. The rifle comes back when you have used it up, and you never run out for the pistol or the shotgun. It does not touch your saved run or your best times.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
@@ -41,6 +45,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/coach.js`: short tips in the first minutes, each shown once. The words are `COACH` in `js/mission.js`
 - `js/rich.js`: the richer graphics (soft shading, moonlight in the air, reflections, sparks), which Settings can switch off
 - `js/words.js`: every phrase the game shows, in French. The code is written in English and looks phrases up here. The language switch is in the main menu
+- `js/guns.js`, `js/gunshots.js`: the sound of the guns, from recordings of real ones (CC0; authors listed at the top of `js/gunshots.js`), stored as MP3. `tools/gun-sounds` builds them: `cook.py` layers the recordings, `pack.py` writes the file
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0). To make more in the same voices, see `tools/voices`
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 - `vendor/rocketbox-LICENSE.txt`: the people's bodies, clothes and walk come from the Microsoft Rocketbox avatar library (MIT, Copyright 2020 Microsoft)
