@@ -40,7 +40,7 @@ const layToss = thumb => {
   const over = { ...show, t: thumb.over }, hook = { ...show, t: thumb.hook }, flick = { ...shift(show, -.008, -.012, .004), t: thumb.flick };
   const keys = (home, near) => [[0, home], [.07, near], [.2, belt], [.25, shift(belt, .01, .02, -.01)], [.37, over], [.44, hook], [PULL.hook, shift(hook, .003, .005, 0)], [PULL.off, flick], [.64, back], [.695, swing], [FLASH.let_go, go], [.82, after], [.95, down], [1.05, near], [FLASH.time, home]];
   const lay = K => { const o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[0][1][k].map((_, i) => K.map(([t, h]) => [t, h[k][i]])); o.s = [K.map(([t, h]) => [t, h.s || 0])]; return o; };
-  return { short: lay(keys(HANDS.grip, HANDS.open)), long: lay(keys(HANDS.fore, { ...HANDS.fore, p: [-.1, -.15, -.13], f: [.3, .5, .3], s: .7 })) };
+  return home => lay(keys(home, home === HANDS.grip ? HANDS.open : { ...shift(home, -.048, -.062, .035), f: [.3, .5, .3], s: .7 })); // home: where the left hand rests, which differs from gun to gun
 };
 // What the gun does meanwhile: it sinks and leans out of the way, keeps clear of the grenade, and swings back with the throw.
 const SWAY = { x: [[0, 0], [.2, .012], [.4, .018], [.56, .02], [FLASH.let_go, .012], [.9, .004], [1.07, 0]], y: [[0, 0], [.18, -.02], [.4, -.024], [.64, -.034], [.78, -.012], [.92, -.004], [1.07, 0]],
@@ -63,7 +63,7 @@ function poseRing(gun, t) { // on the canister, then on the thumb, then spinning
 }
 const tossAt = t => ({ x: curve(t, SWAY.x), y: curve(t, SWAY.y), tip: curve(t, SWAY.tip), roll: curve(t, SWAY.roll), nod: curve(t, SWAY.nod) });
 function poseToss(gun, t, long, rest) { // rest: where the gun would be if it were not helping
-  if (!gun.thumbs) gun.toss = layToss(gun.thumbs = thumbs(gun.left)); const K = gun.toss[long ? 'long' : 'short'], o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[k].map(c => curve(t, c)); o.s = curve(t, K.s[0]);
+  if (!gun.thumbs) { gun.layToss = layToss(gun.thumbs = thumbs(gun.left)); gun.toss = new Map(); } const home = long ? gun.fore || HANDS.fore : HANDS.grip; if (!gun.toss.has(home)) gun.toss.set(home, gun.layToss(home)); const K = gun.toss.get(home), o = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = K[k].map(c => curve(t, c)); o.s = curve(t, K.s[0]);
   const q = gun.g.quaternion.clone().invert(), p = v3(...o.p).applyQuaternion(rest.q).add(rest.p).sub(gun.g.position).applyQuaternion(q); q.multiply(rest.q); o.p = p.toArray(); o.a = v3(...o.a).applyQuaternion(q).toArray(); const e = new THREE.Euler().setFromQuaternion(q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.r, 'YXZ'))), 'YXZ'); o.r = [e.x, e.y, e.z];
   gun.left.pose(o); gun.idle = false; gun.can.visible = t > .18 && t < FLASH.let_go; poseRing(gun, t);
 }
