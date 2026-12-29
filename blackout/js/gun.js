@@ -16,13 +16,8 @@ function buildPistol(mats) {
   const lampBody = new THREE.CylinderGeometry(.0115, .0105, .046, 18); lampBody.rotateX(Math.PI / 2); add(g, lampBody, poly, 0, -.045, -.132); add(g, new THREE.BoxGeometry(.018, .012, .05), poly, 0, -.034, -.125); const lens = new THREE.Mesh(new THREE.CircleGeometry(.0092, 16), new THREE.MeshBasicMaterial({ color: '#fff3d8' })); lens.position.set(0, -.045, -.1555); lens.rotation.y = Math.PI; g.add(lens);
   add(mag, cut([[.006, -.05], [-.01, -.138], [-.046, -.138], [-.03, -.05]], .0185, .001), steel); add(mag, new THREE.BoxGeometry(.026, .007, .047), poly, 0, -.139, .029, -.05); g.add(slide, mag);
 
-  // Hands are moulded the same way as the people.
-  const F = (a, b, ra, rb, mat = 'glove') => limb(a, b, ra, rb, 'x', mat), wool = srgb('#4b4a40'), gl = srgb('#5a5046'), skin = srgb('#b98a6c');
-  const tone = (p, x, y, z) => (p.mat === 'sleeve' ? wool : p.mat === 'skin' ? skin : gl).clone().multiplyScalar(.75 + .4 * noise(x * 160 + 90, y * 160 + z * 90 + 90, 9999)), hm = mats.cloth.clone(); hm.bumpScale = .004;
-  const bend = (pts, r, mat) => pts.slice(1).map((p, i) => F(pts[i], p, r * (1 - i * .06), r * (1 - (i + 1) * .06), mat));
-  const R = [F([.014, -.048, .042], [.012, -.112, .066], .021, .022), F([.022, -.05, .012], [.022, -.108, .034], .015, .016), F([.018, -.1, .078], [.03, -.128, .13], .025, .025), F([.032, -.132, .135], [.1, -.23, .4], .036, .05, 'sleeve'),
-    ...bend([[.026, -.034, .01], [.0245, -.028, -.026], [.01, -.036, -.043]], .0088), ...[[-.056, -.004], [-.076, .003], [-.095, .01]].flatMap(([y, z]) => bend([[.027, y, z + .004], [.02, y, z - .019], [-.002, y, z - .025], [-.019, y, z - .008]], .0094)), ...bend([[-.004, -.04, .046], [-.021, -.028, .02], [-.021, -.021, -.014]], .0098)];
-  const right = new THREE.Mesh(mould(R, .0036, .007, tone), hm), left = new Hand(tone, hm); g.add(right, left.root); const old = mag.clone(); old.visible = false; g.add(old); // old: the empty magazine, falling
+  // Both hands are the same model (js/hands.js). The right one never leaves the grip.
+  const skin = skinMaterial(), cloth = sleeveMaterial(), left = new Hand(skin, cloth), firing = new Hand(skin, cloth, true), right = firing.root; firing.pose(FIRING); g.add(right, left.root); const old = mag.clone(); old.visible = false; g.add(old); // old: the empty magazine, falling
   const flash = new THREE.Group(), ft = flashTex(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); if (i) { m.rotation.y = Math.PI / 2; m.rotation.x = i * 1.57; m.position.z = -.06; m.scale.set(1, .5, 1); } flash.add(m); } flash.position.set(0, .001, -.19); flash.visible = false; g.add(flash);
   const body = new THREE.Group(); body.add(...g.children.filter(o => o !== right && o !== left.root && o !== flash)); g.add(body); const long = buildLong(cut, steel, poly, bright); long.g.visible = false; g.add(long.g);
   g.traverse(o => o.layers.set(1)); return { g, body, slide, mag, old, left, right, lens, flash, long };
@@ -47,27 +42,9 @@ function buildLong(cut, steel, poly, bright) {
   g.position.y = LONG.y; return { g, lens, stock };
 }
 
-// The left hand has real joints, so it can let go, fetch a magazine, push it home and work the slide.
-// At rest it lies palm down: fingers along -z, thumb toward +x, wrist at the origin.
-const FINGERS = [[[.028, 0, -.088], [.042, .026, .021], .0094], [[.0092, .002, -.092], [.046, .029, .021], .0096], [[-.0098, .001, -.088], [.042, .027, .02], .0093], [[-.028, -.003, -.08], [.033, .021, .018], .0084]];
-class Hand {
-  constructor(tone, mat) {
-    const P = [], names = ['palm', 'arm'], at = { palm: [0, 0, 0], arm: [0, 0, 0] }, add = (a, b, ra, rb, bone, m = 'glove', k = .006) => P.push({ ...limb(a, b, ra, rb, bone, m), k }), joint = (n, p) => { names.push(n); at[n] = p; };
-    add([0, 0, .035], [0, 0, 0], .024, .023, 'arm'); add([0, -.002, .3], [0, -.002, .03], .05, .034, 'arm', 'sleeve');
-    FINGERS.forEach(([k, len, r], i) => { add([k[0] * .55, k[1] - .002, -.012], [k[0], k[1] - .001, k[2] + .004], .0165, .0125, 'palm', 'glove', .012); let z = k[2]; len.forEach((l, j) => { joint('f' + i + j, [k[0], k[1], z]); add([k[0], k[1], z], [k[0], k[1], z - l], r * (1 - j * .06), r * (1 - (j + 1) * .06), 'f' + i + j, 'glove', .004); z -= l; }); });
-    const T = [[.018, -.006, -.02], [.043, -.012, -.05], [.055, -.014, -.078], [.061, -.015, -.103]]; for (let j = 0; j < 3; j++) { joint('t' + j, T[j]); add(T[j], T[j + 1], .0145 - j * .002, .0118 - j * .0012, 't' + j, 'glove', .008); }
-    const geo = mould(P, .0036, .006, tone, names, .0032), B = this.b = {}; names.forEach(n => { const b = B[n] = new THREE.Bone(), up = n[0] === 'f' && +n[2] ? 'f' + n[1] + (n[2] - 1) : n[0] === 't' && +n[1] ? 't' + (n[1] - 1) : n === 'palm' ? null : 'palm'; b.position.set(...at[n]); if (up) { b.position.sub(v3(...at[up])); B[up].add(b); } });
-    const m = this.mesh = new THREE.SkinnedMesh(geo, mat); m.add(B.palm); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(names.map(n => B[n]))); m.frustumCulled = false; this.root = m;
-  }
-  pose(p) { // p: where the wrist is, how the palm turns, how far each joint bends, and which way the forearm runs
-    const B = this.b, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...p.r, 'YXZ')); B.palm.position.set(...p.p); B.palm.quaternion.copy(q);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) B['f' + i + j].rotation.set(-p.f[j] - (p.g ? p.g[j] * i : 0), j ? 0 : (1.4 - i) * -.05 * (p.s ?? 0), 0);
-    for (let j = 0; j < 3; j++) B['t' + j].rotation.set(...p.t.slice(j * 3, j * 3 + 3)); B.arm.quaternion.copy(q.invert()).multiply(new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), v3(...p.a).normalize()));
-  }
-}
 // Hand shapes, in gun space. r is (x, y, z) in YXZ order: z = 90 degrees turns the palm to face right, thumb up.
 const HANDS = {
-  grip: { p: [-.036, -.087, .066], r: [-.1, -.06, 1.5], f: [.5, 1.35, .75], g: [.03, 0, 0], t: [0, 0, 0, 0, .1, 0, 0, .1, 0], a: [-.3, -.33, .8] },
+  grip: { p: [-.044, -.062, .09], r: [-.35, .05, 1.5], f: [.25, 1.3, .9], g: [.03, 0, 0], t: [0, 0, 0, 0, .1, 0, 0, .1, 0], a: [-.3, -.33, .8] },
   hold: { p: [-.036, -.158, .078], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   slap: { p: [-.012, -.166, .09], r: [.12, -.1, 2.95], f: [.25, .35, .25], g: [.03, .03, 0], t: [0, -.3, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.65, .65], s: 1 },
   belt: { p: [-.17, -.46, .12], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
@@ -76,6 +53,8 @@ const HANDS = {
   thumb: { p: [-.036, -.083, .064], r: [-.06, -.06, 1.5], f: [.42, 1.2, .7], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.3, -.33, .8] }
 };
 const MAG_AXIS = [0, -.984, .179], shift = (h, x, y, z) => ({ ...h, p: [h.p[0] + x, h.p[1] + y, h.p[2] + z] }), along = (h, k, x = 0) => shift(h, x, MAG_AXIS[1] * k, MAG_AXIS[2] * k);
+// The right hand round the grip, first finger along the trigger. It is posed as a left hand and shown in a mirror, so x runs the other way.
+const FIRING = { p: [-.006, -.056, .122], r: [-.12, .23, 1.5], f: [.24, 1.45, 1.05], g: [.02, 0, 0], i: [.2, .4, .6, 0], t: [-.75, .3, 0, -.15, .1, 0, -.1, .1, 0], a: [-.2, -.32, .9] };
 // A smooth curve through keys [time, value, hit]. It keeps moving through each key instead of stopping there; `hit` marks an impact: arrive fast, stop dead.
 function curve(t, K) {
   const n = K.length - 1; if (t <= K[0][0]) return K[0][1]; if (t >= K[n][0]) return K[n][1]; let i = 1; while (t > K[i][0]) i++; const [t0, a] = K[i - 1], [t1, b, hit] = K[i], h = t1 - t0, u = (t - t0) / h, sec = (b - a) / h;
