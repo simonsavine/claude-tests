@@ -44,6 +44,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/coach.js`: short tips in the first minutes, each shown once. The words are `COACH` in `js/mission.js`
 - `js/rich.js`: the richer graphics (soft shading, moonlight in the air, reflections, sparks), which Settings can switch off
 - `js/words.js`: every phrase the game shows, in French. The code is written in English and looks phrases up here. The language switch is in the main menu
+- `js/guns.js`, `js/gunshots.js`: the sound of the guns, from recordings of real ones (CC0; authors listed at the top of `js/gunshots.js`), stored as MP3. `tools/gun-sounds` builds them: `cook.py` layers the recordings, `pack.py` writes the file
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0). To make more in the same voices, see `tools/voices`
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
