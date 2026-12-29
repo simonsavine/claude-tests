@@ -33,6 +33,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/flashbang.js`: how a flashbang flies, who it blinds and for how long, and the throwing hand (the numbers are in `FLASH` at the top)
 - `js/range.js`: the figures on the practice range. Where they stand is `targets` in `js/flat.js`
 - `js/clothes.js`: the coats, scarf and shoes in the hall
+- `js/hands.js`, `js/hand-shape.js`: your own hands: the sculpted shape (from the WebXR input profiles, MIT licence, turned into a script by `tools/hand/make.py`), the skin, nails and sleeves. Their poses are in `js/gun.js`
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
