@@ -41,7 +41,7 @@ const UI = (() => {
     ammo(p); eyes(dt, p); way(dt, p, cam, floor, hold);
   }
   function ammo(p) { // a line of rounds under the count, which fills as you reload
-    const long = p.hands === 'long', n = long ? p.rifle : p.mag, max = long ? 20 : 15, k = p.reload ? Math.min(1, p.reload / RELOAD.time[p.empty ? 'empty' : 'full']) : Math.min(1, n / max), v = k.toFixed(3), u = $('rounds');
+    const long = p.hands === 'long', n = long ? p.rifle : p.mag, max = long ? p.kind === 'shot' ? SHOT.shells : 20 : 15, k = p.reload ? Math.min(1, p.reload / RELOAD.time[p.empty ? 'empty' : 'full']) : Math.min(1, n / max), v = k.toFixed(3), u = $('rounds');
     if (u.dataset.v !== v) { u.dataset.v = v; u.style.setProperty('--n', v); } flag($('ammo'), 'low', !long && !p.reload && n < 4 && p.spare > 0);
   }
   function eyes(dt, p) { // an arc towards each gunman who is looking at you. It fills as he makes you out, and turns red when he has

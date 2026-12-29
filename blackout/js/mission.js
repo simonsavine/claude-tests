@@ -14,7 +14,7 @@ const MISSION = [
 ];
 // Hold out: no way up and nobody to find. They come for you, and each wave is a little bigger and sharper than the last.
 const HOLD = { bold: .45, skill: .95, harm: .75, goal: 'Hold the flat. They are on their way up.', radio: ['They know which flat you\'re in. Help is a long way off. Hold on.', 'radio_hold'],
-  crew: n => Math.min(5, 1 + Math.floor(n / 2)), most: 90, plates: n => n < 6 || n % 2 ? 0 : n < 12 ? 1 : 2, sharper: n => 1 + Math.min(1.5, (n - 1) * .05), dark: n => n % 3 === 0, rest: 11, // men in wave n, how much better they shoot and how much more they hurt, the waves when they cut your power, the most spare rounds you can carry, how many wear armour, and seconds between waves
+  crew: n => Math.min(5, 1 + Math.floor(n / 2)), most: 90, plates: n => n < 6 || n % 2 ? 0 : n < 12 ? 1 : 2, sharper: n => 1 + Math.min(1.5, (n - 1) * .05), dark: n => n % 3 === 0, shot: n => n % 2 === 0, rest: 11, // men in wave n, how much better they shoot and how much more they hurt, the waves when they cut your power, the waves when the first man has a shotgun, the most spare rounds you can carry, how many wear armour, and seconds between waves
   by: { lift: ['They\'re in the lift.', 'radio_inlift'], stairs: ['They\'re on the stairs, coming down.', 'radio_instairs'], both: ['Lift and stairs, both at once.', 'radio_both'] }, worse: ['More of them this time.', 'radio_worse'], cut: ['They\'ve cut your power.', 'radio_cut'], lull: ['That\'s all of them for now. Reload.', 'radio_lull'] };
 // Hold out: what you can choose between waves. most: how many times you can take it. What each one does is in main.js, wherever perk('...') is asked for.
 const PERKS = [
