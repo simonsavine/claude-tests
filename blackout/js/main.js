@@ -172,7 +172,7 @@
     if (L.at === 'out' && L.t >= D.out) { p.load = null; p.reload = 0; if (p.empty) { rack(SHOT.rack.grab - .04); p.fresh = true; p.wait = SHOT.rack.end - SHOT.rack.grab; } hud(); if (p.eager) { p.eager = false; mouse.fire = !p.empty; p.later = p.empty; } }
   }
   function inHands(what) { // what: 'long', a rifle you took, or 'short', your pistol
-    P().hands = what; const L = what === 'long', S = P().kind === 'shot'; gun.kind = P().kind; gun.long.g.visible = L && !S; gun.shot.g.visible = L && S; gun.body.visible = !L; gun.right.position.set(...L ? LONG.hand : [0, 0, 0]); gun.flash.position.set(...L ? LONG.flash : [0, .001, -.19]); gun.fore = S ? SHOT.fore : HANDS.fore; if (L) gun.left.pose(gun.fore); gun.idle = false; P().rack = 0; P().load = null; poseShot(gun, P());
+    P().hands = what; const L = what === 'long', S = P().kind === 'shot'; gun.kind = P().kind; gun.long.g.visible = L && !S; gun.shot.g.visible = L && S; gun.body.visible = !L; gun.right.position.set(...L ? LONG.hand : [0, 0, 0]); gun.firing.pose(L ? FIRING_LONG : FIRING); gun.flash.position.set(...L ? LONG.flash : [0, .001, -.19]); gun.fore = S ? SHOT.fore : HANDS.fore; if (L) gun.left.pose(gun.fore); gun.idle = false; P().rack = 0; P().load = null; poseShot(gun, P());
   }
   // ---- help for thumbs. None of it says who is who: slowing down works on both people, and only a shot already fired bends.
   function nearest(m) { // where your aim passes closest to someone's body, if you can see them
