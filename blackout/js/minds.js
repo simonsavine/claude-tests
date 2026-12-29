@@ -12,7 +12,7 @@ class Mind {
     const k = Math.min(speed * dt, d), vx = (n.x - p.pos.x) / d, vz = (n.z - p.pos.z) / d, old = p.phase; p.pos.x += vx * k; p.pos.z += vz * k; push(this.g.flat, p.pos, .22); p.pos.y = ground(p.pos.x, p.pos.z, p.pos.y);
     if (face === undefined) this.turn(yawTo(p.pos, n), 5, dt); else this.turn(face, 6, dt);
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw); p.move.set((vx * c - vz * s) * speed, 0, (vx * s + vz * c) * speed);
-    this.stride = (this.stride || 0) + k; if (this.stride > .72) { this.stride = 0; this.g.sound('step', p.pos); } return false;
+    this.stride = (this.stride || 0) + k; if (this.stride > (p.real ? Real.stride / 2 : .72)) { this.stride = 0; this.g.sound('step', p.pos); } return false;
   }
   go(to) { this.path = this.g.nav(this.p.pos, to) || []; }
   eye() { return { x: this.p.J.head.x, y: this.p.J.head.y, z: this.p.J.head.z }; }
@@ -66,7 +66,7 @@ class Gunman extends Mind {
     const seen = this.spot(dt), T = this.target; this.wait -= dt; this.next -= dt;
     if (seen) { if (this.state !== 'fight') { this.next = Math.max(this.next, ['patrol', 'listen', 'fix'].includes(this.state) ? .5 + Math.random() * .25 : .22); this.state = 'fight'; this.path = []; this.say('see', pick([['Contact!', 'gun_contact'], ['He\'s in the flat!', 'gun_flat']].slice(0, PLAN.open || ['corridor', 'stairs'].includes(roomAt(P.x, P.z)) ? 1 : 2))); } this.last = { x: T.x, y: T.feet, z: T.z }; this.gone = 0; this.blind = 0; }
     if (this.reload > 0) { this.reload -= dt; w.aim = .35; if (this.reload <= 0) this.mag = 24; }
-    const aimAt = (q, y) => { p.pitch += (Math.atan2(y - p.pos.y - 1.38, Math.max(.6, dist(q, p.pos))) - p.pitch) * Math.min(1, dt * 9); };
+    const aimAt = (q, y) => { p.pitch += (Math.atan2(y - p.pos.y - (p.real ? 1.53 : 1.38), Math.max(.6, dist(q, p.pos))) - p.pitch) * Math.min(1, dt * 9); };
     if (this.state === 'patrol') {
       w.aim = 0; if (this.path.length) this.walk(1.15, dt); else { p.move.set(0, 0, 0); if (Math.random() < dt * .5) this.look = p.yaw + (Math.random() - .5) * 2.4; this.turn(this.look, 1.6, dt); if (this.wait < 0) { const here = roomAt(p.pos.x, p.pos.z), room = pick([...new Set(POSTS.map(q => q.room))].filter(r => r !== here)); this.go(pick(POSTS.filter(q => q.room === room))); this.wait = 3 + Math.random() * 3.5; } }
     } else if (this.state === 'fix') { // off to the fuse box in the dark, with his torch
