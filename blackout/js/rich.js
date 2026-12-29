@@ -2,7 +2,7 @@
 // Everything here can be switched off in Settings (UI.set.rich). On a slow phone the costliest parts go first, before the picture loses any sharpness.
 const Rich = (() => {
   const U = { rOn: { value: 1 }, rMap: { value: null }, rBox: { value: new THREE.Vector4(-2.3, -1.8, 12.6, 11.6) }, rTop: { value: 1 } }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = k => (Math.random() - .5) * k;
-  let scene = null, eased = false, shiny = [], sparks, chips, cone, blobs = [], beams = [], open = false, was = null;
+  let scene = null, look = null, eased = false, shiny = [], sparks, chips, cone, blobs = [], beams = [], open = false, was = null;
   const on = () => UI.set.rich, full = () => UI.set.rich && !eased;
 
   // ---- soft shading. One small map per floor, seen from above: red is how close the walls are, green how close the furniture is
@@ -20,7 +20,7 @@ const Rich = (() => {
   const SHADE = `{ vec3 w=vRw,n=normalize(vRn); float inn=step(-2.05,w.x)*step(w.x,10.05)*step(-1.55,w.z)*step(w.z,9.45)*step(-.05,w.y)*step(w.y,2.65)*rOn;
     if(inn>.5){ float side=1.-abs(n.y); vec2 m=texture2D(rMap,(w.xz+n.xz*.1-rBox.xy)/rBox.zw).rg; float y=max(w.y,0.),flr=step(.5,n.y),cl=step(n.y,-.5);
       float a=mix(mix(m.r,1.,flr*smoothstep(.05,.5,y)),min(1.,m.r/.68),side); a*=mix(1.,m.g,exp(-y*2.6)); a*=1.-side*(.42*exp(-y/.15)+.36*rTop*exp(-max(0.,2.6-y)/.2)); a=mix(a,1.,cl*(1.-rTop));
-      reflectedLight.indirectDiffuse*=a; reflectedLight.indirectSpecular*=a; reflectedLight.directDiffuse*=mix(1.,a,.55); } }`;
+      reflectedLight.indirectDiffuse*=a*(1.+.7*rTop); reflectedLight.indirectSpecular*=a; reflectedLight.directDiffuse*=mix(1.,a,.55); } }`;
   const chain = (m, name, f) => { const old = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (p, r) => { old?.call(m, p, r); f(p); }; m.customProgramCacheKey = () => key.call(m) + name; return m; };
   const shade = m => chain(m, 'shade', p => { Object.assign(p.uniforms, U);
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw,vRn;').replace('#include <project_vertex>', '#include <project_vertex>\nvRw=(modelMatrix*vec4(transformed,1.)).xyz;vRn=mat3(modelMatrix)*objectNormal;');
@@ -33,13 +33,13 @@ const Rich = (() => {
   function shafts(flat, group, moon) {
     const L = moon.target.position.clone().sub(moon.position).normalize(), P = [], N = [], T = [], I = [], hits = (o, far) => { const h = ray(flat, o, L, far).find(q => q.s.kind !== 'glass' && q.t > .05); return h ? h.t : far; };
     for (const w of flat.windows) {
-      const x = w.axis === 'x', into = x ? (w.at > 5 ? -1 : 1) : (w.at > 4 ? -1 : 1), go = (x ? L.x : L.z) * into; if (go < .2) continue; const mid = (w.a + w.b) / 2, wide = (w.b - w.a) * .5, n = 7, nrm = V();
+      const x = w.axis === 'x', into = x ? (w.at > 5 ? -1 : 1) : (w.at > 4 ? -1 : 1), go = (x ? L.x : L.z) * into; if (go < .2) continue; const mid = (w.a + w.b) / 2, wide = (w.b - w.a) * .5, n = 18, nrm = V();
       for (let i = 0; i < n; i++) { const u = mid + wide * (i / (n - 1) - .5), at = y => x ? V(w.at + into * .14, y, u) : V(u, y, w.at + into * .14), a = at(w.y0 + .04), b = at(w.y1 - .06), ta = hits(a, 4.2), tb = hits(b, 4.2), c = b.clone().addScaledVector(L, tb), e = a.clone().addScaledVector(L, ta), o = P.length / 3; nrm.copy(b).sub(a).cross(L).normalize(); const rim_ = 1 - Math.abs(i / (n - 1) - .5) * 1.3; for (const [q, v, s] of [[a, 0, 0], [b, 1, 0], [c, 1, tb], [e, 0, ta]]) { P.push(q.x, q.y, q.z); N.push(nrm.x, nrm.y, nrm.z); T.push(v, s, rim_); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     }
     if (!I.length) return; const g = new THREE.BufferGeometry(); g.setIndex(I); for (const [k, a] of [['position', P], ['normal', N], ['info', T]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: AIR,
       vertexShader: 'attribute vec3 info;varying vec3 i,w;varying float e;void main(){i=info;w=position;e=abs(dot(normal,normalize(cameraPosition-position)));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float t,k;varying vec3 i,w;varying float e;void main(){float d=.72+.28*sin(w.x*3.1+t*.23+sin(w.y*4.3-t*.17)*1.4)*sin(w.z*3.7-t*.19+w.y*2.1);float a=smoothstep(0.,.22,i.x)*smoothstep(1.,.78,i.x)*exp(-i.y*.62)*smoothstep(0.,.25,e)*i.z*d;gl_FragColor=vec4(vec3(.50,.66,.82)*a*k*.05,1.);}' })); m.renderOrder = 3; group.add(m); beams.push(m);
+      fragmentShader: 'uniform float t,k;varying vec3 i,w;varying float e;void main(){float d=.72+.28*sin(w.x*3.1+t*.23+sin(w.y*4.3-t*.17)*1.4)*sin(w.z*3.7-t*.19+w.y*2.1);float a=smoothstep(0.,.22,i.x)*smoothstep(1.,.78,i.x)*exp(-i.y*.5)*smoothstep(0.,.25,e)*i.z*d;gl_FragColor=vec4(vec3(.50,.66,.82)*a*k*.034,1.);}' })); m.renderOrder = 3; group.add(m); beams.push(m);
   }
 
   // ---- streaks: sparks, burning powder, and a gunman's bullets passing. One draw call for all of them
@@ -67,7 +67,7 @@ const Rich = (() => {
 
   // ---- setting up, once the building exists
   function setup(view, mats, floors, guns) {
-    scene = view.scene; sparks = new Streaks(160); chips = new Chips(72); scene.add(sparks.m, chips.m);
+    scene = view.scene; look = view; sparks = new Streaks(160); chips = new Chips(72); scene.add(sparks.m, chips.m);
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), s = g.createLinearGradient(0, 0, 0, 128); for (const [a, b] of [[0, '#2a3138'], [.45, '#1a2026'], [.55, '#17130f'], [1, '#0a0806']]) s.addColorStop(a, b); g.fillStyle = s; g.fillRect(0, 0, 256, 128); for (const [x, y, w, h, q] of [[30, 34, 26, 34, '#b8d4ec'], [150, 38, 18, 30, '#8fb0cc'], [96, 14, 14, 9, '#ffc27a'], [214, 26, 22, 8, '#ffd9a8']]) { g.fillStyle = q; g.fillRect(x, y, w, h); }
     const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const pm = new THREE.PMREMGenerator(view.r), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); // two windows and two lamps, for metal to reflect
     const seen = new Set([mats.metal, mats.ceramic]); for (const q of guns) q.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && (o.material.metalness > .3 || o.material.roughness < .78)) seen.add(o.material); }); shiny = [...seen]; for (const m of shiny) { m.envMap = env; m.needsUpdate = true; }
@@ -78,8 +78,8 @@ const Rich = (() => {
   function floor(f) { open = !!f.flat.plan.open; U.rMap.value = f.shade ||= bake(f.flat.plan); U.rTop.value = open ? 0 : 1; chips?.clear(); }
 
   function frame(dt, G, people, sealed, lit) { // once a frame, after the lights have moved
-    if (!scene) return; if (was !== on()) { was = on(); U.rOn.value = was ? 1 : 0; for (const m of shiny) m.envMapIntensity = was ? .42 : 0; } AIR.t.value = G.t; for (const b of beams) b.visible = full(); sparks.step(dt); chips.step(dt);
-    cone.visible = false; if (full() && lit && !sealed && !open) { const { at, dir } = lit, h = ray(G.flat, at, dir, 5.5).find(q => q.s.kind !== 'glass'), l = h ? h.t : 5.5; cone.visible = true; cone.position.copy(at); cone.quaternion.setFromUnitVectors(UP, dir); const r = Math.tan(.27) * l; cone.scale.set(r, l, r); cone.material.uniforms.k.value = .34; }
+    if (!scene) return; if (was !== on()) { was = on(); U.rOn.value = was ? 1 : 0; for (const m of shiny) m.envMapIntensity = was ? .42 : 0; eased = false; look.scale = Math.min(devicePixelRatio || 1, was ? 2 : 1.5); look.size(); } if (was && !open) look.bounce.intensity *= 1.7; AIR.t.value = G.t; for (const b of beams) b.visible = full(); sparks.step(dt); chips.step(dt);
+    cone.visible = false; if (full() && lit && !sealed && !open) { const { at, dir } = lit, h = ray(G.flat, at, dir, 5.5).find(q => q.s.kind !== 'glass'), l = h ? h.t : 5.5; cone.visible = true; cone.position.copy(at); cone.quaternion.setFromUnitVectors(UP, dir); const r = Math.tan(.27) * l; cone.scale.set(r, l, r); cone.material.uniforms.k.value = .26; }
     let i = 0; const put = (q, w) => { const b = blobs[i]; if (!b) return; i++; b.visible = true; b.position.set(q.x, ground(q.x, q.z, q.y, true) + .004, q.z); b.scale.setScalar(w); }; if (on() && !open) for (const m of people) { if (m.seen === false || inWell(m.p.pos)) continue; const J = m.p.J; if (m.p.limp) { put(J.neck, .8); put(J.pelvis, .8); } else { put(J.anL, .42); put(J.anR, .42); } } for (; i < blobs.length; i++) blobs[i].visible = false;
   }
   const UP = V(0, 1, 0);

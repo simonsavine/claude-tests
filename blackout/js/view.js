@@ -19,7 +19,7 @@ class View {
       vec3 aces(vec3 x){x*=.72;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec2 c=u-.5;float r=dot(c*vec2(asp*.75,1.),c*vec2(asp*.75,1.));vec2 ca=c*r*.006;
         vec3 s=vec3(tx(u-ca).r,tx(u).g,tx(u+ca).b)+texture2D(b,u).rgb*.55;
-        if(full>.5){vec3 q=(tx(u+vec2(px.x,0.))+tx(u-vec2(px.x,0.))+tx(u+vec2(0.,px.y))+tx(u-vec2(0.,px.y)))*.25;s=max(s+clamp((s-q)*.45,-.12,.12)*smoothstep(.0,.05,q),0.);s+=texture2D(g,u).rgb*vec3(1.,.9,.8)*.3;}s*=1.+rich*.16; // crisper detail, and a wide soft glow round lamps
+        if(full>.5){vec3 q=(tx(u+vec2(px.x,0.))+tx(u-vec2(px.x,0.))+tx(u+vec2(0.,px.y))+tx(u-vec2(0.,px.y)))*.25;s=max(s+clamp((s-q)*.45,-.12,.12)*smoothstep(.0,.05,q),0.);s+=texture2D(g,u).rgb*vec3(1.,.9,.8)*.3;}s*=1.+rich*.3; // crisper detail, and a wide soft glow round lamps
         s*=1.-smoothstep(.12,.62+aim*-.12,r)*.6;float l=dot(s,vec3(.3,.59,.11));s=mix(s,vec3(l)*vec3(1.02,1.,.97),.12+low*.6);
         s=aces(s);s=pow(s,vec3(1./2.2));s=mix(s,s*s*(3.-2.*s),.1+rich*.08);float v=dot(s,vec3(.3,.59,.11));s*=mix(vec3(1.),mix(vec3(.9,1.,1.12),vec3(1.05,1.,.94),smoothstep(.04,.55,v)),rich); // cool shadows, warm lamps
         s=mix(s,vec3(.36,.02,.01),clamp(hurt*smoothstep(.02,.42,r)+low*.75*smoothstep(.1,.45,r),0.,.9));

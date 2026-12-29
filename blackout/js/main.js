@@ -372,7 +372,7 @@
     requestAnimationFrame(frame_); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05); if (!G) return; controller(dt);
     if (mode === 'play') { step(dt); paintHud(dt); } else if (mode === 'title') { G.t += dt; const p = P(); p.x = -.95; p.y = 0; p.z = 6.9; p.yaw = Math.sin(G.t * .3) * .05 - .12; p.pitch = Math.sin(G.t * .4) * .015 - .03; for (const m of people()) m.p.pose(dt); } else if (mode === 'pause') return;
     look(dt); view.draw(true);
-    if (mode === 'play' && raw < .5) { slow = slow * .97 + raw * .03; if (++frames > 90 && slow > .024 && Rich.ease()) frames = 0; else if (frames > 90 && slow > .024 && view.scale > .7) { view.scale = Math.max(.7, view.scale * .82); view.size(); frames = 0; } } // drop sharpness before dropping frames
+    if ((mode === 'play' || mode === 'title' && view.warm) && raw < .5) { slow = slow * .97 + raw * .03; if (++frames > 90 && slow > .024 && Rich.ease()) frames = 0; else if (frames > 90 && slow > .024 && view.scale > .7) { view.scale = Math.max(.7, view.scale * .82); view.size(); frames = 0; } } // drop sharpness before dropping frames
   }
   async function load() {
     mats = {}; const names = Object.keys(PAINTERS), total = names.length + 7; let n = 0; const rest = () => { $('play').textContent = `${T('Loading')} ${Math.min(99, Math.round(n++ / total * 100))}%`; return new Promise(r => setTimeout(r)); }; for (let i = 0; i < names.length; i++) { await rest(); mats[names[i]] = PAINTERS[names[i]](); } await rest(); Sound.prepare();
