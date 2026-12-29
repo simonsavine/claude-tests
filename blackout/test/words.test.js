@@ -2,7 +2,7 @@
 // Run with: node test/words.test.js
 const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const { FR, VOICES, VOICES_FR } = new Function('navigator', read('js/words.js') + read('js/voices.js') + read('js/voices-fr.js') + ';return{FR,VOICES,VOICES_FR}')({ language: 'en' });
-const html = read('index.html'), plan = read('js/mission.js'), code = read('js/main.js') + read('js/minds.js') + plan, shown = new Set(), STR = "'((?:[^'\\\\]|\\\\.)*)'"; let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
+const html = read('index.html'), plan = read('js/mission.js'), code = read('js/main.js') + read('js/minds.js') + read('js/ui.js') + plan, shown = new Set(), STR = "'((?:[^'\\\\]|\\\\.)*)'"; let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 for (const [, t] of html.matchAll(/data-t="([^"]*)"/g)) shown.add(t.replace(/&quot;/g, '"'));
 for (const id of ['title', 'text']) shown.add(html.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`))[1].trim());
 for (const [, call] of code.matchAll(/\b((?:say|goal|finish|show|stopped|T|pick)\((?:[^()]|\([^()]*\))*\)|text: [^}]*)/g)) for (const [, s] of call.matchAll(new RegExp(STR, 'g'))) { const t = s.replace(/\\'/g, "'"); if (/^[A-Z{].* |^[A-Z][a-z]+[.!?]?$/.test(t) && !/^Key/.test(t)) shown.add(t); }
