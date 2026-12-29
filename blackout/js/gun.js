@@ -44,18 +44,18 @@ function buildLong(cut, steel, poly, bright) {
 
 // Hand shapes, in gun space. r is (x, y, z) in YXZ order: z = 90 degrees turns the palm to face right, thumb up.
 const HANDS = {
-  grip: { p: [-.044, -.062, .09], r: [-.35, .05, 1.5], f: [.25, 1.3, .9], g: [.03, 0, 0], t: [.05, .15, 0, 0, .1, 0, 0, 0, 0], a: [-.36, -.56, .76] },
+  grip: { p: [-.051, -.071, .06], r: [-.42, -.088, 1.869], f: [1.39, .806, -.034], g: [-.079, -.01, -.008], t: [-.327, -.118, -.443, .16, -.116, .085, .133, -.102, .043], a: [-.408, -.144, .875], s: .357 }, // both thumbs forward along the frame, the fingers over those of the right hand. Fitted so that nothing passes through the gun or the other hand
   hold: { p: [-.036, -.158, .078], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   slap: { p: [-.012, -.166, .09], r: [.12, -.1, 2.95], f: [.25, .35, .25], g: [.03, .03, 0], t: [0, -.3, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.65, .65], s: 1 },
   belt: { p: [-.17, -.46, .12], r: [.45, -.1, 1.45], f: [.7, 1.3, .7], g: [.04, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.35, -.6, .7] },
   fore: { p: [-.052, -.088, -.165], r: [.12, -.62, 2.55], f: [.62, .95, .6], g: [.02, 0, 0], t: [0, 0, 0, -.1, .15, 0, -.1, .1, 0], a: [-.35, -.42, .75] },
   open: { p: [-.075, -.12, .07], r: [.1, -.1, 1.5], f: [.25, .5, .3], g: [.03, .02, 0], t: [0, -.35, 0, 0, 0, 0, 0, 0, 0], a: [-.35, -.5, .8], s: 1 },
-  thumb: { p: [-.044, -.058, .088], r: [-.31, .05, 1.5], f: [.2, 1.15, .85], g: [.03, 0, 0], t: [.12, .1, .1, .2, .1, 0, .25, 0, 0], a: [-.36, -.56, .76] }
+  thumb: { p: [-.053, -.067, .06], r: [-.42, -.088, 1.869], f: [1.39, .806, -.034], g: [-.079, -.01, -.008], t: [-.207, -.118, -.443, .16, -.116, .085, .133, -.102, .043], a: [-.408, -.144, .875], s: .357 }
 };
 const MAG_AXIS = [0, -.984, .179], shift = (h, x, y, z) => ({ ...h, p: [h.p[0] + x, h.p[1] + y, h.p[2] + z] }), along = (h, k, x = 0) => shift(h, x, MAG_AXIS[1] * k, MAG_AXIS[2] * k);
 // The right hand round the grip, first finger along the trigger. It is posed as a left hand and shown in a mirror, so x runs the other way.
-const FIRING = { p: [-.006, -.056, .122], r: [-.12, .23, 1.5], f: [.24, 1.45, 1.05], g: [.02, 0, 0], i: [.2, .4, .6, 0], t: [-.42, .1, 0, 0, -.05, 0, 0, 0, 0], a: [-.27, -.56, .8] };
-const FIRING_LONG = { ...FIRING, t: [-.5, .3, 0, -.05, .25, 0, -.05, .25, 0] }; // on the rifle the thumb wraps round the grip
+const FIRING = { p: [.002, -.078, .108], r: [.23, .566, 1.247], f: [1.067, 1.122, 1.007], g: [-.013, -.157, -.123], t: [-.11, -.481, -1.489, -.02, .016, -.01, -.045, .036, -.011], a: [-.05, -.379, .882], i: [.821, .102, -.06, -.064] };
+const FIRING_LONG = { p: [-.006, -.056, .122], r: [-.12, .23, 1.5], f: [.24, 1.45, 1.05], g: [.02, 0, 0], i: [.2, .4, .6, 0], t: [-.5, .3, 0, -.05, .25, 0, -.05, .25, 0], a: [-.27, -.56, .8] }; // on the rifle the thumb wraps round the grip
 // A smooth curve through keys [time, value, hit]. It keeps moving through each key instead of stopping there; `hit` marks an impact: arrive fast, stop dead.
 function curve(t, K) {
   const n = K.length - 1; if (t <= K[0][0]) return K[0][1]; if (t >= K[n][0]) return K[n][1]; let i = 1; while (t > K[i][0]) i++; const [t0, a] = K[i - 1], [t1, b, hit] = K[i], h = t1 - t0, u = (t - t0) / h, sec = (b - a) / h;
