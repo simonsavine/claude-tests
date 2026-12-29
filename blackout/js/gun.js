@@ -95,7 +95,7 @@ for (const k of ['hand', 'up', 'roll', 'tip', 'knock']) for (const m of ['full',
 const HAND_KEYS = {}; for (const m of ['full', 'empty']) { const K = RELOAD.hand[m], o = HAND_KEYS[m] = {}; for (const k of ['p', 'r', 'f', 'g', 't', 'a']) o[k] = HANDS.grip[k].map((_, i) => K.map(([t, h, hit]) => [t, h[k][i], hit])); o.s = [K.map(([t, h, hit]) => [t, h.s || 0, hit])]; }
 const handAt = (q, mode) => { const o = {}, H = HAND_KEYS[mode]; for (const k in H) o[k] = H[k].map(K => curve(q, K)); o.s = o.s[0]; return o; };
 const gunAt = (q, mode) => q ? { up: curve(q, RELOAD.up[mode]), roll: curve(q, RELOAD.roll[mode]), tip: curve(q, RELOAD.tip[mode]), knock: curve(q, RELOAD.knock[mode]) } : { up: 0, roll: 0, tip: 0, knock: 0 };
-function poseReload(gun, q, mode, down) { // q: seconds since the reload began (0 = not reloading); down: which way is down, in gun space
+function poseReload(gun, q, mode, down) { // q: seconds since the reload began (0 when not reloading); down: which way is down, in gun space
   const H = gun.left, mag = gun.mag, old = gun.old; if (!q) { if (gun.idle) return; gun.idle = true; H.pose(HANDS.grip); mag.position.set(0, 0, 0); mag.visible = true; old.visible = false; return; }
   gun.idle = false; const h = handAt(q, mode), f = q - .14; H.pose(h); old.visible = f > 0 && f < .5; mag.visible = q <= .14 || q > .33;
   if (old.visible) { const s = Math.min(.1, 1.1 * f + 4.9 * f * f), g = Math.max(0, f - .07); old.position.set(...MAG_AXIS).multiplyScalar(s).addScaledVector(down, 1.7 * g + 4.9 * g * g); old.position.x -= g * .25; old.rotation.set(g * 2.6, 0, g * 2.2); }
