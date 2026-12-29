@@ -26,7 +26,7 @@ function buildCanister() { // a steel tube with vent holes, a cap and a lever
 // The throw: your left hand leaves the gun, fetches one from your belt, and lobs it over the top.
 const TOSS = { belt: HANDS.belt, up: { p: [-.17, -.05, .06], r: [.75, -.15, 1.1], f: [.75, 1.15, .7], g: [.03, .02, 0], t: [0, .1, 0, -.2, .1, 0, -.2, 0, 0], a: [-.3, -.75, .5] }, flung: { p: [-.09, .03, -.24], r: [-.35, -.1, .7], f: [.1, .2, .12], g: [.03, .02, 0], t: [0, -.35, 0, 0, 0, 0, 0, 0, 0], a: [-.25, -.4, .85], s: 1 } };
 function poseToss(gun, t, long) {
-  const home = long ? HANDS.fore : HANDS.grip, K = [[0, home], [.14, TOSS.belt], [.3, TOSS.up], [FLASH.let_go, TOSS.flung], [.5, TOSS.flung], [FLASH.time, home]]; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++;
+  const home = long ? gun.fore || HANDS.fore : HANDS.grip, K = [[0, home], [.14, TOSS.belt], [.3, TOSS.up], [FLASH.let_go, TOSS.flung], [.5, TOSS.flung], [FLASH.time, home]]; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++;
   const [a, A] = K[i - 1], [b, B] = K[i], u = Math.max(0, Math.min(1, (t - a) / (b - a))), k = u * u * (3 - 2 * u), o = { s: (A.s || 0) + ((B.s || 0) - (A.s || 0)) * k }; for (const q of ['p', 'r', 'f', 'g', 't', 'a']) o[q] = A[q].map((v, j) => v + ((B[q] || A[q])[j] - v) * k);
   gun.left.pose(o); gun.idle = false; gun.can.visible = t > .12 && t < FLASH.let_go;
 }
