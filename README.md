@@ -4,11 +4,12 @@
 
 A grounded first-person shooter for the browser. The power is out, you are an ex-soldier who lives in the building, and you fight your way up to a witness on the top floor. Open `blackout/index.html` to play; there is no build step.
 
-The mission has three floors joined by a real staircase:
+The mission has three floors and the roof, joined by a real staircase:
 
 1. **Flat 12.** Stop the gunman, find your neighbour and bring them to the stairs. A second man comes up in the lift.
 2. **Flat 16.** Find the caretaker's key to the top gate. The men there have a generator running: cutting the power at the fuse box in the corridor darkens the flat, and one of them comes out to fix it.
 3. **Flat 20.** Three men are holding the witness. Get the witness to the stairs.
+4. **The roof.** Start the generator behind the lift housing so the helicopter can find you, hold on for a minute with the witness, then bring them into its light.
 
 Each floor is a checkpoint, saved on the device. Thin walls stop neither side's bullets, and lamplight shows through the holes. Shout "hands up" (V, or the button that appears when you aim at someone on a phone) and a gunman may give up; it works best when he hasn't seen you, is hurt or is reloading. Shooting a man who has given up ends the run. Walk over a gunman's rifle for a magazine, or take the rifle itself (F, or the button that appears): 20 rounds, a red-dot sight, and it keeps firing while you hold the trigger. When it is empty you go back to the pistol. A gunman you leave behind can turn up again later.
 
@@ -19,6 +20,7 @@ Come up behind a gunman who hasn't noticed you, crouched and with the torch off,
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
 - `js/flat.js`: the three floor plans, the stairwell, doors, the lift, furniture, what bullets pass through, path finding
+- `js/roof.js`: the roof: its layout, the men who come up and when, the generator, the rain and the helicopter. `js/voices-roof.js` has its radio lines
 - `js/mission.js`: the mission floor by floor, the endings, the difficulties, the daily rules and the waves (`HOLD`). Start here to change how hard it is
 - `js/minds.js`: how the gunmen and neighbour behave (reaction times and accuracy are here; `through` is shooting through walls, `fix` is going to the fuse box, `odds` decides who gives up)
 - `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift; `wave` and `waves` run Hold out)
@@ -34,4 +36,4 @@ On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 
-`node blackout/test/flat.test.js` checks that every room and hiding place on all three floors can be reached, and that the stairs can be climbed. Run it after moving walls or furniture. `node blackout/test/words.test.js` checks that nothing is missing in French. Run it after adding or changing any text.
+`node blackout/test/flat.test.js` checks that every room and hiding place on all three floors and the roof can be reached, and that the stairs can be climbed. Run it after moving walls or furniture. `node blackout/test/words.test.js` checks that nothing is missing in French. Run it after adding or changing any text.

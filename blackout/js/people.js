@@ -238,7 +238,7 @@ class Person {
   vel() { return v3(this.move.x, 0, this.move.z).applyAxisAngle(v3(0, 1, 0), this.yaw).multiplyScalar(1 / 90); }
   fall(dt) {
     const L = this.limp; L.t += dt; if (L.t > 6) return; L.acc += Math.min(dt, .05);
-    const low = ground(this.J.neck.x, this.J.neck.z, this.J.neck.y), S = (this.J.neck.z > WELL.z0 - .7 ? [...L.flat.solids, ...SHAFT.solids] : L.flat.solids).filter(s => s.kind !== 'glass' && s.kind !== 'floor' && (s.kind !== 'step' || s.ghost) && !('off' in s) && !(s.y0 > low + 2) && s.y1 > low && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
+    const low = ground(this.J.neck.x, this.J.neck.z, this.J.neck.y), S = (this.J.neck.z > WELL.z0 - .7 ? [...L.flat.solids, ...SHAFT.solids] : L.flat.solids).filter(s => s.kind !== 'glass' && s.kind !== 'floor' && !s.soft && (s.kind !== 'step' || s.ghost) && !('off' in s) && !(s.y0 > low + 2) && s.y1 > low && Math.abs((s.x0 + s.x1) / 2 - this.J.neck.x) < 3 + (s.x1 - s.x0) / 2 && Math.abs((s.z0 + s.z1) / 2 - this.J.neck.z) < 3 + (s.z1 - s.z0) / 2);
     while (L.acc > 1 / 90) {
       L.acc -= 1 / 90; for (const q of L.pts) { const v = q.p.clone().sub(q.o).multiplyScalar(.988); q.o.copy(q.p); q.p.add(v); q.p.y -= 9.8 / 8100; }
       for (let i = 0; i < 10; i++) {

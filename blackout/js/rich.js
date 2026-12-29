@@ -83,5 +83,5 @@ const Rich = (() => {
     let i = 0; const put = (q, w) => { const b = blobs[i]; if (!b) return; i++; b.visible = true; b.position.set(q.x, ground(q.x, q.z, q.y, true) + .004, q.z); b.scale.setScalar(w); }; if (on() && !open) for (const m of people) { if (m.seen === false || inWell(m.p.pos)) continue; const J = m.p.J; if (m.p.limp) { put(J.neck, .8); put(J.pelvis, .8); } else { put(J.anL, .42); put(J.anR, .42); } } for (; i < blobs.length; i++) blobs[i].visible = false;
   }
   const UP = V(0, 1, 0);
-  return { setup, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get eased() { return eased; } };
+  return { setup, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get outside() { return open; }, get eased() { return eased; } };
 })();
