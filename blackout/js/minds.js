@@ -5,6 +5,7 @@ class Mind {
   constructor(game, person, at) { this.g = game; this.p = person; person.pos.set(at.x, at.y || 0, at.z); person.yaw = at.yaw || 0; this.path = []; }
   turn(to, rate, dt) { const d = wrap(to - this.p.yaw), m = rate * dt; this.p.yaw = wrap(this.p.yaw + Math.max(-m, Math.min(m, d))); return Math.abs(d); }
   walk(speed, dt, face) { // follow the path, opening doors on the way; returns true on arrival
+    if (this.plate) speed *= .8; // all that armour is heavy
     const p = this.p, n = this.path[0]; if (!n) { p.move.set(0, 0, 0); return true; }
     const d = dist(p.pos, n); if (d < .16) { this.path.shift(); return !this.path.length; }
     if (Math.abs(p.pos.y) < .6) for (const q of this.g.flat.doors) { const m = q.axis === 'x' ? { x: q.at, z: (q.a + q.b) / 2 } : { x: (q.a + q.b) / 2, z: q.at }; if (!q.target && dist(m, p.pos) < 1.1 && dist(m, n) < d + .3) this.g.openDoor(q, p.pos, 2); if (q.target && q.open < .6 && dist(m, p.pos) < .8) { p.move.set(0, 0, 0); return false; } }
@@ -29,9 +30,9 @@ class Gunman extends Mind {
   }
   rank() { const P = this.g.player, d = apart(P, this.p.pos); return this.g.gunmen.filter(m => m !== this && !m.down && !m.away && apart(P, m.p.pos) < d).length; } // the nearest man comes for you; the others hold their ground for a while
   rethink() { this.path = []; this.route = null; this.off = false; } // a new noise means a new route
-  hurt(n, dir) { this.hp -= n; this.p.flinch = 1; this.next = Math.max(this.next, .28); this.burst = 0; if (this.state !== 'fight') { this.state = 'hunt'; this.last = spotOf(this.g.player); this.wait = .5; this.rethink(); } this.notice = 1; if (this.hp <= 0) this.dead = true; }
+  hurt(n, dir, plate) { this.hp -= n; this.p.flinch = plate ? .4 : 1; if (!plate) { this.next = Math.max(this.next, .28); this.burst = 0; } if (this.state !== 'fight') { this.state = 'hunt'; this.last = spotOf(this.g.player); this.wait = .5; this.rethink(); } this.notice = 1; if (this.hp <= 0) this.dead = true; }
   // You shout at him to give up. His nerve is fixed for the whole run, so shouting twice changes nothing unless your position got better.
-  odds() { const P = this.g.player, off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)); return .15 + (this.state === 'fight' ? -.1 : .3) + (off > 1.4 ? .2 : 0) + (apart(P, this.p.pos) < 3.5 ? .15 : 0) + (this.g.dark(this) ? .1 : 0) + (this.reload > 0 || this.mag <= 0 ? .3 : 0) + (100 - this.hp) * .006; }
+  odds() { const P = this.g.player, off = Math.abs(wrap(yawTo(this.p.pos, P) - this.p.yaw)); return .15 + (this.state === 'fight' ? -.1 : .3) + (off > 1.4 ? .2 : 0) + (apart(P, this.p.pos) < 3.5 ? .15 : 0) + (this.g.dark(this) ? .1 : 0) + (this.reload > 0 || this.mag <= 0 ? .3 : 0) + (100 - this.hp) * .006 - (this.plate ? .2 : 0); }
   challenge() {
     if (this.down || this.giving > 0) return; const P = this.g.player; if (!this.sees(this.g.eye())) return this.hear(P, 99, 'shout');
     if (this.odds() > this.nerve) { this.giving = .4; this.path = []; } else if (this.state !== 'fight') { this.state = 'hunt'; this.last = spotOf(P); this.notice = Math.max(this.notice, .6); this.next = Math.max(this.next, .45); this.wait = 1; this.rethink(); }
@@ -76,7 +77,7 @@ class Gunman extends Mind {
       if (!this.path.length && Math.random() < dt * .9) { const a = p.yaw + (Math.random() < .5 ? 1.57 : -1.57), q = { x: p.pos.x - Math.sin(a) * .8, z: p.pos.z - Math.cos(a) * .8 }, t = { ...q }; push(this.g.flat, t, .28); if (dist(q, t) < .1 && t.z < WELL.z0 && clear(this.g.flat, { ...t, y: 1.4 }, T)) this.path = [t]; }
       this.walk(1.3, dt, yawTo(p.pos, T));
       if (this.reload > 0) return; if (this.mag <= 0) { this.reload = 2.3; this.say('mag', ['Reloading!', 'gun_reload']); this.g.sound('magout', p.pos); return; }
-      if (this.next <= 0 && off < .12 && p.w.aim > .85) { if (!this.burst && this.g.gunmen.some(m => m !== this && !m.down && m.fired > this.g.t - .85)) { this.next = .12; return; } this.fired = this.g.t; this.burst ||= 2 + Math.floor(Math.random() * 3); this.shots = (this.shots || 0) + 1; this.mag--; this.g.gunmanFires(this, T, Math.max(.3, .75 - this.shots * .045) / this.g.skill + (T.you ? 0 : .2)); this.burst--; this.next = this.burst ? .1 : .65 + Math.random() * .5; }
+      if (this.next <= 0 && off < .12 && p.w.aim > .85) { if (!this.burst && this.g.gunmen.some(m => m !== this && !m.down && m.fired > this.g.t - .85)) { this.next = .12; return; } this.fired = this.g.t; this.burst ||= (this.plate ? 4 : 2) + Math.floor(Math.random() * 3); this.shots = (this.shots || 0) + 1; this.mag--; this.g.gunmanFires(this, T, Math.max(.3, .75 - this.shots * .045) / this.g.skill + (T.you ? 0 : .2)); this.burst--; this.next = this.burst ? .1 : .65 + Math.random() * .5; }
     } else if (this.state === 'hunt') { // hold the angle for a moment, then push to where he last knew you were
       w.aim = 1; aimAt(this.last, (this.last.y || 0) + 1.3);
       if (this.blind > 0 && this.mag > 0 && !(this.reload > 0)) { p.move.set(0, 0, 0); const off = this.turn(yawTo(p.pos, this.last), 7, dt); if (this.next <= 0 && off < .1 && p.w.aim > .85) { this.fired = this.g.t; this.blind--; this.mag--; this.next = .11; this.g.gunmanFires(this, { x: this.last.x, y: (this.last.y || 0) + 1.35, z: this.last.z }, .8); } return; }

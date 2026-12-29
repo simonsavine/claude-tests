@@ -14,7 +14,7 @@ Each floor is a checkpoint, saved on the device. Thin walls stop neither side's 
 
 Come up behind a gunman who hasn't noticed you, crouched and with the torch off, and you can take him down quietly (F, or the button that appears).
 
-**Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power. The most waves you have held is kept for each difficulty.
+**Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. The most waves you have held is kept for each difficulty.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 

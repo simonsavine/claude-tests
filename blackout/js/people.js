@@ -80,6 +80,11 @@ function bodyShape(o) {
     L([s * .105, .075, .02], [s * .11, .045, -.13], .046, .038, 'ft' + q, 'shoe'); L([s * .105, .03, .04], [s * .11, .028, -.14], .036, .034, 'ft' + q, 'sole');
   }
   if (o.vest) { L([-.09, 1.35, -.035], [.09, 1.35, -.035], .1, .1, 'chest', 'vest', 1); L([-.085, 1.18, -.03], [.085, 1.18, -.03], .1, .1, 'chest', 'vest', 1); L([-.085, 1.35, .045], [.085, 1.35, .045], .095, .095, 'chest', 'vest', 1); for (const x of [-.08, 0, .08]) L([x, 1.12, -.135], [x, 1.2, -.14], .03, .03, 'chest', 'pouch'); }
+  if (o.plate) { // flat plates front and back, a high collar, pads on the shoulders and a helmet with a rim
+    const slab = (z, w, y0, y1, r) => { const n = Math.ceil((y1 - y0) / .045); for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; L([-w, y, z], [w, y, z], r, r, 'chest', 'vest'); } }; slab(-.128, .098, 1.14, 1.4, .042); slab(.108, .1, 1.12, 1.42, .042); slab(-.02, .165, 1.12, 1.26, .034);
+    for (const a of [-1, 1]) L([a * .05, 1.468, -.055], [a * .06, 1.478, .05], .034, .034, 'chest', 'vest'); for (const s of [-1, 1]) L([s * .188, 1.452, 0], [s * .214, 1.36, 0], .06, .056, s > 0 ? 'uaR' : 'uaL', 'vest');
+    L([0, 1.742, .004], [0, 1.738, .03], .105, .104, 'head', 'vest'); L([-.05, 1.724, -.088], [.05, 1.724, -.088], .011, .011, 'head', 'vest'); for (const s of [-1, 1]) L([s * .078, 1.7, .01], [s * .074, 1.655, .014], .024, .02, 'head', 'vest');
+  }
   for (const p of P) if (p.mat === 'vest' || p.mat === 'pouch') p.k = .008; return P;
 }
 // ---- hands. Each is its own fine-grained mesh with a joint at every knuckle; the body's skin is far too coarse for fingers.
