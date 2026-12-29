@@ -15,7 +15,7 @@ Each floor is a checkpoint, saved on the device. Thin walls stop neither side's 
 
 Come up behind a gunman who hasn't noticed you, crouched and with the torch off, and you can take him down quietly (F, or the button that appears).
 
-**Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. The most waves you have held is kept for each difficulty.
+**Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. After each wave the game waits while you choose one of three upgrades (`PERKS` in `js/mission.js`). The most waves you have held is kept for each difficulty.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
@@ -29,12 +29,13 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/audio.js`: synthesised sound
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
 - `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
+- `js/coach.js`: short tips in the first minutes, each shown once. The words are `COACH` in `js/mission.js`
 - `js/rich.js`: the richer graphics (soft shading, moonlight in the air, reflections, sparks), which Settings can switch off
 - `js/words.js`: every phrase the game shows, in French. The code is written in English and looks phrases up here. The language switch is in the main menu
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0)
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
-On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
+On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 

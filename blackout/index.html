@@ -87,6 +87,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
   <button id="bAim" aria-pressed="false" data-t="Aim">Aim</button><button id="bFire" data-t="Fire">Fire</button><button id="bCrouch">Crouch</button><button id="bAct" hidden>Get them out</button>
   <button id="bTorch">Torch on</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
 </div>
+<div id="perks" hidden><h2 id="perksTitle"></h2><p data-t="Choose an upgrade before the next wave.">Choose an upgrade before the next wave.</p><div id="perkList"></div></div>
 <div id="panel" data-mode="title" data-page="">
   <div id="top"><h1 id="title">Blackout</h1><h1 id="pageName" hidden></h1><nav><button id="bControls" data-t="Controls">Controls</button><button id="bSettings" data-t="Settings">Settings</button><button id="back" hidden data-t="Back">Back</button></nav></div>
   <p id="text">The power is out across the district. A gunman is in flat 12, where your neighbour is hiding, and a witness is trapped on the top floor. Work your way up, one floor at a time. Look before you shoot.</p>
@@ -112,6 +113,8 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
     <label class="set thumb" for="s_size"><span data-t="Button size">Button size</span> <input id="s_size" type="range" min="80" max="120" value="100"></label>
     <label class="set thumb" for="s_show"><span data-t="Button visibility">Button visibility</span> <input id="s_show" type="range" min="30" max="100" value="100"></label>
     <div class="set thumb"><span id="l_lefty" data-t="Left-handed">Left-handed</span><span id="try"><i></i><i></i><i></i><i></i></span><button data-set="lefty" role="switch" aria-checked="true" aria-labelledby="l_lefty"></button></div>
+    <div class="set thumb"><span id="l_auto" data-t="Automatic fire">Automatic fire</span><button data-set="auto" role="switch" aria-checked="false" aria-labelledby="l_auto"></button></div>
+    <div class="set"><span id="l_coach" data-t="Tips while you play">Tips while you play</span><button data-set="coach" role="switch" aria-checked="true" aria-labelledby="l_coach"></button></div>
     <div class="set"><span id="l_health" data-t="Health bar">Health bar</span><button data-set="health" role="switch" aria-checked="true" aria-labelledby="l_health"></button></div>
     <div class="set"><span id="l_marks" data-t="Mark my hits">Mark my hits</span><button data-set="marks" role="switch" aria-checked="true" aria-labelledby="l_marks"></button></div>
     <div class="set"><span id="l_bars" data-t="Health bars on gunmen">Health bars on gunmen</span><button data-set="bars" role="switch" aria-checked="true" aria-labelledby="l_bars"></button></div>
@@ -121,7 +124,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
   </div>
   <div id="pControls" class="page" hidden>
   <dl id="keys" class="keys"><dt data-t="Move, look">Move, look</dt><dd data-t="{KeyW} {KeyA} {KeyS} {KeyD} and mouse">W A S D and mouse</dd><dt data-t="Fire, aim">Fire, aim</dt><dd data-t="Left and right mouse button">Left and right mouse button</dd><dt data-t="Reload, torch, use">Reload, torch, use</dt><dd data-t="{KeyR}, {KeyT}, {KeyF}">R, T, F</dd><dt data-t="Lean">Lean</dt><dd data-t="{KeyQ} and {KeyE}">Q and E</dd><dt data-t="Crouch, sprint">Crouch, sprint</dt><dd data-t="{KeyC}, Shift">C, Shift</dd><dt data-t="Shout &quot;Hands up!&quot;">Shout "Hands up!"</dt><dd data-t="{KeyV}">V</dd><dt class="joy" hidden data-t="Controller">Controller</dt><dd class="joy" hidden data-t="Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch">Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch</dd></dl>
-  <dl class="thumbs keys"><dt data-t="Left thumb">Left thumb</dt><dd data-t="Move. Push further to run">Move. Push further to run</dd><dt data-t="Right thumb">Right thumb</dt><dd data-t="Look around">Look around</dd><dt data-t="Fire">Fire</dt><dd data-t="Tap to shoot, hold to aim and keep shooting">Tap to shoot, hold to aim and keep shooting</dd><dt data-t="Aim">Aim</dt><dd data-t="Tap to raise or lower the sights, or hold">Tap to raise or lower the sights, or hold</dd><dt data-t="Doors">Doors</dt><dd data-t="Walk into them. Crouch to open them quietly">Walk into them. Crouch to open them quietly</dd><dt data-t="Reload">Reload</dt><dd data-t="Tap Reload, next to your ammo count">Tap Reload, next to your ammo count</dd><dt data-t="Shout">Shout</dt><dd data-t="Aim at someone and tap Hands up!">Aim at someone and tap Hands up!</dd></dl>
+  <dl class="thumbs keys"><dt data-t="Left thumb">Left thumb</dt><dd data-t="Move. Push further to run">Move. Push further to run</dd><dt data-t="Right thumb">Right thumb</dt><dd data-t="Look around">Look around</dd><dt data-t="Fire">Fire</dt><dd data-t="Tap to shoot, hold to aim and keep shooting">Tap to shoot, hold to aim and keep shooting</dd><dt data-t="Automatic fire">Automatic fire</dt><dd data-t="Shoots anyone already fighting you. Switch it in Settings">Shoots anyone already fighting you. Switch it in Settings</dd><dt data-t="Aim">Aim</dt><dd data-t="Tap to raise or lower the sights, or hold">Tap to raise or lower the sights, or hold</dd><dt data-t="Doors">Doors</dt><dd data-t="Walk into them. Crouch to open them quietly">Walk into them. Crouch to open them quietly</dd><dt data-t="Reload">Reload</dt><dd data-t="Tap Reload, next to your ammo count">Tap Reload, next to your ammo count</dd><dt data-t="Shout">Shout</dt><dd data-t="Aim at someone and tap Hands up!">Aim at someone and tap Hands up!</dd></dl>
   </div>
 </div>
 <script src="vendor/three.min.js"></script>
@@ -142,6 +145,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 <script src="js/roof.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/hits.js"></script>
+<script src="js/coach.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
