@@ -41,6 +41,9 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/real.js`, `js/men.js`, `js/folk.js`: the realistic people. `real.js` fits a body onto the joints that `people.js` moves; `men.js` (gunmen) and `folk.js` (the three neighbours and witnesses) are the shapes, pictures and recorded walk, made by the scripts in `tools/people/` (do not edit them by hand). `real:` in a look in `main.js` says which body it uses, and `pale:` how far the torch dims for light skin and clothes
 - `js/audio.js`: synthesised sound
+- `js/scans.js`: photographed surfaces (plaster, paint, tiles, parquet, wood, metal) from Poly Haven, CC0; `js/textures.js` paints the building from them
+- `js/furniture.js`: furniture from Poly Haven models, CC0, made smaller by `tools/furniture/make.mjs`; `Stuff` in `js/scene.js` places it, and code-built pieces stand in if it can't be read
+- `js/recorded.js`, `js/air.js`: rain, wind, thunder, footsteps and doors from CC0 Freesound recordings (authors listed at the top of `js/recorded.js`), and the failing lamp, lightning and rain on the glass
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
 - `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
 - `js/coach.js`: short tips in the first minutes, each shown once. The words are `COACH` in `js/mission.js`

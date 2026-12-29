@@ -1,7 +1,7 @@
 // The richer picture: soft shading in corners and under furniture, moonlight in the air, reflections on metal, light round people's edges, sparks and chips.
 // Everything here can be switched off in Settings (UI.set.rich). On a slow phone the costliest parts go first, before the picture loses any sharpness.
 const Rich = (() => {
-  const U = { rOn: { value: 1 }, rMap: { value: null }, rBox: { value: new THREE.Vector4(-2.3, -1.8, 12.6, 11.6) }, rTop: { value: 1 } }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = k => (Math.random() - .5) * k;
+  const U = { rOn: { value: 1 }, rMap: { value: null }, rBox: { value: new THREE.Vector4(-2.3, -1.8, 12.6, 11.6) }, rTop: { value: 1 }, rDet: { value: null }, rNear: { value: 1 } }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = k => (Math.random() - .5) * k;
   let scene = null, look = null, eased = false, shiny = [], sparks, chips, cone, blobs = [], beams = [], open = false, was = null;
   const on = () => UI.set.rich, full = () => UI.set.rich && !eased;
 
@@ -21,10 +21,19 @@ const Rich = (() => {
     if(inn>.5){ float side=1.-abs(n.y); vec2 m=texture2D(rMap,(w.xz+n.xz*.1-rBox.xy)/rBox.zw).rg; float y=max(w.y,0.),flr=step(.5,n.y),cl=step(n.y,-.5);
       float a=mix(mix(m.r,1.,flr*smoothstep(.05,.5,y)),min(1.,m.r/.68),side); a*=mix(1.,m.g,exp(-y*2.6)); a*=1.-side*(.42*exp(-y/.15)+.36*rTop*exp(-max(0.,2.6-y)/.2)); a=mix(a,1.,cl*(1.-rTop));
       reflectedLight.indirectDiffuse*=a*(1.+.7*rTop); reflectedLight.indirectSpecular*=a; reflectedLight.directDiffuse*=mix(1.,a,.55); } }`;
+  // Up close, a finer layer of the photographed plaster keeps a wall from going smooth. From further off, a much larger one stops the pattern repeating.
+  const CLOSE = `
+    #ifdef USE_MAP
+    if(rNear>.5){ float q=length(vViewPosition),k=smoothstep(3.2,.3,q); diffuseColor.rgb*=(1.+(texture2D(rDet,vMapUv*.29).r-.5)*.55)*(1.+(texture2D(rDet,vMapUv*7.3).g-.5)*1.1*k); }
+    #endif`;
+  function detail() { // one small picture: the plaster's light and dark, blurred for far off and sharp for close up
+    const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { const u = x / n, v = y / n; d[i] = 255 * Math.max(0, Math.min(1, .5 + (fbm(u, v, 4, 4) - .5) * 1.1)); d[i + 1] = 255 * Math.max(0, Math.min(1, .5 + (Scan.at('ceiling', u, v)[5]) * .5 + (hash(x, y) - .5) * .22)); d[i + 3] = 255; }
+    const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; U.rDet.value = t;
+  }
   const chain = (m, name, f) => { const old = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (p, r) => { old?.call(m, p, r); f(p); }; m.customProgramCacheKey = () => key.call(m) + name; return m; };
   const shade = m => chain(m, 'shade', p => { Object.assign(p.uniforms, U);
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw,vRn;').replace('#include <project_vertex>', '#include <project_vertex>\nvRw=(modelMatrix*vec4(transformed,1.)).xyz;vRn=mat3(modelMatrix)*objectNormal;');
-    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw,vRn;uniform sampler2D rMap;uniform vec4 rBox;uniform float rOn,rTop;').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + SHADE); });
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw,vRn;uniform sampler2D rMap;uniform vec4 rBox;uniform float rOn,rTop,rNear;uniform sampler2D rDet;').replace('#include <color_fragment>', '#include <color_fragment>\n' + CLOSE).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + SHADE); });
   // People catch a little of the night sky along their edges, so a figure reads as a figure in the dark. The same for everyone: it never tells you who is who.
   const rim = m => chain(m, 'rim', p => { p.uniforms.rOn = U.rOn; p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rOn;').replace('#include <opaque_fragment>', 'outgoingLight+=vec3(.5,.68,.85)*(.06+diffuseColor.rgb)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6)*.5*rOn;\n#include <opaque_fragment>'); });
 
@@ -78,10 +87,10 @@ const Rich = (() => {
   function floor(f) { open = !!f.flat.plan.open; U.rMap.value = f.shade ||= bake(f.flat.plan); U.rTop.value = open ? 0 : 1; chips?.clear(); }
 
   function frame(dt, G, people, sealed, lit) { // once a frame, after the lights have moved
-    if (!scene) return; if (was !== on()) { was = on(); U.rOn.value = was ? 1 : 0; for (const m of shiny) m.envMapIntensity = was ? .42 : 0; eased = false; look.scale = Math.min(devicePixelRatio || 1, was ? 2 : 1.5); look.size(); Real.detail(); } if (was && !open) look.bounce.intensity *= 1.7; AIR.t.value = G.t; for (const b of beams) b.visible = full(); sparks.step(dt); chips.step(dt);
+    if (!scene) return; if (was !== on()) { was = on(); U.rOn.value = was ? 1 : 0; for (const m of shiny) m.envMapIntensity = was ? .42 : 0; eased = false; look.scale = Math.min(devicePixelRatio || 1, was ? 2 : 1.5); look.size(); Real.detail(); } if (was && !open) look.bounce.intensity *= 1.7; AIR.t.value = G.t; AIR.k.value = 1 + 3 * Air.bolt; U.rNear.value = full() ? 1 : 0; for (const b of beams) b.visible = full(); sparks.step(dt); chips.step(dt);
     cone.visible = false; if (full() && lit && !sealed && !open) { const { at, dir } = lit, h = ray(G.flat, at, dir, 5.5).find(q => q.s.kind !== 'glass'), l = h ? h.t : 5.5; cone.visible = true; cone.position.copy(at); cone.quaternion.setFromUnitVectors(UP, dir); const r = Math.tan(.27) * l; cone.scale.set(r, l, r); cone.material.uniforms.k.value = .26; }
     let i = 0; const put = (q, w) => { const b = blobs[i]; if (!b) return; i++; b.visible = true; b.position.set(q.x, ground(q.x, q.z, q.y, true) + .004, q.z); b.scale.setScalar(w); }; if (on() && !open) for (const m of people) { if (m.seen === false || inWell(m.p.pos)) continue; const J = m.p.J; if (m.p.limp) { put(J.neck, .8); put(J.pelvis, .8); } else { put(J.anL, .42); put(J.anR, .42); } } for (; i < blobs.length; i++) blobs[i].visible = false;
   }
   const UP = V(0, 1, 0);
-  return { setup, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get outside() { return open; }, get eased() { return eased; } };
+  return { setup, detail, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get outside() { return open; }, get eased() { return eased; } };
 })();
