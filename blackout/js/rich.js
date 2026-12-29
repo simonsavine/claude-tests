@@ -39,7 +39,7 @@ const Rich = (() => {
     if (!I.length) return; const g = new THREE.BufferGeometry(); g.setIndex(I); for (const [k, a] of [['position', P], ['normal', N], ['info', T]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: AIR,
       vertexShader: 'attribute vec3 info;varying vec3 i,w;varying float e;void main(){i=info;w=position;e=abs(dot(normal,normalize(cameraPosition-position)));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float t,k;varying vec3 i,w;varying float e;void main(){float d=.72+.28*sin(w.x*3.1+t*.23+sin(w.y*4.3-t*.17)*1.4)*sin(w.z*3.7-t*.19+w.y*2.1);float a=smoothstep(0.,.22,i.x)*smoothstep(1.,.78,i.x)*exp(-i.y*.5)*smoothstep(0.,.25,e)*i.z*d;gl_FragColor=vec4(vec3(.50,.66,.82)*a*k*.034,1.);}' })); m.renderOrder = 3; group.add(m); beams.push(m);
+      fragmentShader: 'uniform float t,k;varying vec3 i,w;varying float e;void main(){float d=.72+.28*sin(w.x*3.1+t*.23+sin(w.y*4.3-t*.17)*1.4)*sin(w.z*3.7-t*.19+w.y*2.1);float a=smoothstep(0.,.22,i.x)*smoothstep(1.,.78,i.x)*exp(-i.y*.5)*smoothstep(0.,.25,e)*i.z*d;gl_FragColor=vec4(vec3(.50,.66,.82)*a*k*.025,1.);}' })); m.renderOrder = 3; group.add(m); beams.push(m);
   }
 
   // ---- streaks: sparks, burning powder, and a gunman's bullets passing. One draw call for all of them

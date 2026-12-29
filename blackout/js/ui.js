@@ -3,7 +3,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id), KEY = 'blackout-1-ui', HTML = document.documentElement;
   // What the player can change here. told: they have played, so the menu can skip the story. health, marks, bars, seen and way switch one part of the display off each. rich: the fuller picture, drawn by rich.js.
-  const set = { aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, bars: true, seen: true, way: true, rich: true };
+  const set = { bright: 100, aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, bars: true, seen: true, way: true, rich: true };
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in set) if (typeof s[k] === typeof set[k]) set[k] = s[k]; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} };
   const write = (el, t) => { if (el.textContent !== t) el.textContent = t; }, flag = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
@@ -12,10 +12,10 @@ const UI = (() => {
   function apply() {
     const fit = Math.min(set.size / 100, Math.max(.8, (HTML.clientHeight - 100) / 240)); // big buttons must still leave room for Torch and Pause above them
     HTML.style.setProperty('--k', fit.toFixed(3)); HTML.style.setProperty('--o', set.show / 100); HTML.classList.toggle('lefty', set.lefty);
-    for (const id of ['aim', 'size', 'show']) $('s_' + id).value = set[id];
+    for (const id of ['bright', 'aim', 'size', 'show']) $('s_' + id).value = set[id];
     for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-checked', set[b.dataset.set]);
   }
-  for (const id of ['aim', 'size', 'show']) $('s_' + id).oninput = e => { set[id] = +e.target.value; apply(); save(); };
+  for (const id of ['bright', 'aim', 'size', 'show']) $('s_' + id).oninput = e => { set[id] = +e.target.value; apply(); save(); };
   for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { set[b.dataset.set] = !set[b.dataset.set]; apply(); save(); };
   addEventListener('resize', apply); apply();
 

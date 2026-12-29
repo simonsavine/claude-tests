@@ -18,7 +18,7 @@
 #foes>div{position:absolute;left:0;top:0;height:7px;border-radius:2px;background:#000a;box-shadow:0 0 0 1.5px #000c;overflow:hidden;will-change:transform}
 #foes u,#foes i,#hp u,#hp i{position:absolute;inset:0;transform-origin:0 0}
 #foes u{background:#fff;transform:scaleX(var(--was,1))}#foes i{background:#e8573d;transform:scaleX(var(--hp,1))}
-#foes .low i{background:var(--hot)}#foes .struck i{background:#fff}
+#foes .low i{background:var(--hot)}#foes .struck i{background:#ffb9a8}
 #foes .plate{height:9px;box-shadow:0 0 0 1.5px #000c,0 0 0 3px var(--steel)}
 
 /* ---- you */
@@ -31,5 +31,5 @@
 #hp.mend i{background:#9fd6a4}
 #hp.hit{animation:jolt .22s}@keyframes jolt{25%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
 @media(pointer:coarse){#hp{left:calc(var(--l) + 78px);top:calc(var(--t) + 7px)}.lefty #hp{left:auto;right:calc(var(--r) + 78px)}}
-@media(orientation:portrait) and (max-width:700px){#hp{width:96px}}
+@media(orientation:portrait) and (max-width:700px){#hp{width:82px}}
 @media(prefers-reduced-motion:reduce){#mark,#mark s,#hp.low,#hp.hit{animation:none}}

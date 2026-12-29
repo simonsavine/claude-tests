@@ -129,7 +129,7 @@
     return clear(flat, e, best.at) ? best : null;
   }
   function helped(d, sp) {
-    if (!touch && !joy) return d; const n = G.gunmen.filter(m => !m.away && !m.gave).map(nearest).filter(Boolean).sort((a, b) => a.off - b.off)[0], e = eye(), o = V(e.x, e.y, e.z); if (!n || n.off > .035 + .16 / Math.max(1, n.l)) return d;
+    if (!touch && !joy) return d; const n = G.gunmen.filter(m => !m.away && !m.gave).map(nearest).filter(Boolean).sort((a, b) => a.off - b.off)[0], e = eye(), o = V(e.x, e.y, e.z); if (!n || n.off > .035 + .16 / Math.max(1, n.l)) return d; if (G.gunmen.some(m => !m.away && !m.dead && m.p.hit(o, d)?.part === 'head')) return d; // already on the head: leave it there, or it would be pulled down to the neck
     const g = () => (Math.random() + Math.random() - 1) * sp * .4, bent = n.dir.clone().add(V(g(), g(), g())).normalize(); const N = G.neighbour; return N && !N.gone && (N.p.hit(o, d) || N.p.hit(o, bent)) ? d : bent;
   }
   function handsFree(dt, wx, wz) { // on a phone, doors open when you walk into them: gently if you are crouched
