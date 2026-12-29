@@ -70,6 +70,7 @@ label{display:flex;gap:10px;align-items:center;color:var(--dim)}input[type=range
 #pad #bTorch{white-space:nowrap;width:auto;padding-left:12px;padding-right:12px}
 @media(pointer:coarse){:lang(fr) #rl{font-size:14px}}
 </style>
+<link rel="stylesheet" href="css/ui.css">
 <script>
 // Opened from the home screen, an iPhone lays the page out shorter than the screen until something makes it measure again. 100vh is right from the start.
 if (navigator.standalone) document.documentElement.style.setProperty('--H', '100vh');
@@ -86,17 +87,39 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
   <button id="bAim" aria-pressed="false" data-t="Aim">Aim</button><button id="bFire" data-t="Fire">Fire</button><button id="bCrouch">Crouch</button><button id="bAct" hidden>Get them out</button>
   <button id="bTorch">Torch on</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
 </div>
-<div id="panel">
-  <div id="lang" class="seg" role="group" aria-label="Language, langue"><button lang="en" aria-pressed="true">English</button><button lang="fr" aria-pressed="false">Français</button></div>
-  <h1 id="title">Blackout</h1>
+<div id="panel" data-mode="title" data-page="">
+  <div id="top"><h1 id="title">Blackout</h1><h1 id="pageName" hidden></h1><nav><button id="bControls" data-t="Controls">Controls</button><button id="bSettings" data-t="Settings">Settings</button><button id="back" hidden data-t="Back">Back</button></nav></div>
   <p id="text">The power is out across the district. A gunman is in flat 12, where your neighbour is hiding, and a witness is trapped on the top floor. Work your way up, one floor at a time. Look before you shoot.</p>
+  <ol id="floors" hidden></ol>
+  <p id="now" hidden><b data-t="Next">Next</b> <span id="nowText"></span></p>
   <div id="stats" hidden></div>
   <p id="note" hidden></p>
+  <div id="acts">
+    <div id="modes">
+      <section id="cMission" class="card"><h2 data-t="Mission">Mission</h2><p data-t="Three floors, one witness at the top.">Three floors, one witness at the top.</p><small id="bestMission"></small><div><button id="play" class="main" disabled>Loading</button><button id="fresh" hidden data-t="Start from flat 12">Start from flat 12</button></div></section>
+      <section id="cDaily" class="card"><h2 data-t="Daily run">Daily run</h2><p id="dayText"></p><small id="bestDaily"></small><div><button id="daily" hidden data-t="Play today's run">Play today's run</button></div></section>
+      <section id="cHold" class="card"><h2 data-t="Hold out">Hold out</h2><p data-t="They come for you in waves. See how long you last.">They come for you in waves. See how long you last.</p><small id="bestHold"></small><div><button id="hold" hidden data-t="Hold the flat">Hold the flat</button></div></section>
+    </div>
+    <button id="again" hidden data-t="Restart">Restart</button><button id="menu" hidden data-t="Main menu">Main menu</button>
+  </div>
+  <div id="foot"><div id="level" class="seg" role="group" aria-label="Difficulty" hidden><button data-level="easy" data-t="Easy">Easy</button><button data-level="normal" data-t="Normal">Normal</button><button data-level="hard" data-t="Hard">Hard</button></div><claude-share></claude-share><p id="install" hidden></p><small id="ver">Version 14, interface preview</small></div>
+  <div id="pSettings" class="page" hidden>
+    <div id="rLang" class="set"><span data-t="Language">Language</span><div id="lang" class="seg" role="group" aria-label="Language, langue"><button lang="en" aria-pressed="true">English</button><button lang="fr" aria-pressed="false">Français</button></div></div>
+    <label class="set" for="vol"><span data-t="Volume">Volume</span> <input id="vol" type="range" min="0" max="100" value="80"></label>
+    <label class="set" for="sens"><span data-t="Look speed">Look speed</span> <input id="sens" type="range" min="20" max="250" value="100"></label>
+    <label class="set" for="s_aim"><span data-t="Speed when aiming">Speed when aiming</span> <input id="s_aim" type="range" min="25" max="120" value="65"></label>
+    <label class="set thumb" for="s_size"><span data-t="Button size">Button size</span> <input id="s_size" type="range" min="80" max="120" value="100"></label>
+    <label class="set thumb" for="s_show"><span data-t="Button visibility">Button visibility</span> <input id="s_show" type="range" min="30" max="100" value="100"></label>
+    <div class="set thumb"><span id="l_lefty" data-t="Left-handed">Left-handed</span><span id="try"><i></i><i></i><i></i><i></i></span><button data-set="lefty" role="switch" aria-checked="true" aria-labelledby="l_lefty"></button></div>
+    <div class="set"><span id="l_health" data-t="Health bar">Health bar</span><button data-set="health" role="switch" aria-checked="true" aria-labelledby="l_health"></button></div>
+    <div class="set"><span id="l_marks" data-t="Mark my hits">Mark my hits</span><button data-set="marks" role="switch" aria-checked="true" aria-labelledby="l_marks"></button></div>
+    <div class="set"><span id="l_seen" data-t="Warn me when I am being spotted">Warn me when I am being spotted</span><button data-set="seen" role="switch" aria-checked="true" aria-labelledby="l_seen"></button></div>
+    <div class="set"><span id="l_way" data-t="Show the way">Show the way</span><button data-set="way" role="switch" aria-checked="true" aria-labelledby="l_way"></button></div>
+  </div>
+  <div id="pControls" class="page" hidden>
   <dl id="keys" class="keys"><dt data-t="Move, look">Move, look</dt><dd data-t="{KeyW} {KeyA} {KeyS} {KeyD} and mouse">W A S D and mouse</dd><dt data-t="Fire, aim">Fire, aim</dt><dd data-t="Left and right mouse button">Left and right mouse button</dd><dt data-t="Reload, torch, use">Reload, torch, use</dt><dd data-t="{KeyR}, {KeyT}, {KeyF}">R, T, F</dd><dt data-t="Lean">Lean</dt><dd data-t="{KeyQ} and {KeyE}">Q and E</dd><dt data-t="Crouch, sprint">Crouch, sprint</dt><dd data-t="{KeyC}, Shift">C, Shift</dd><dt data-t="Shout &quot;Hands up!&quot;">Shout "Hands up!"</dt><dd data-t="{KeyV}">V</dd><dt class="joy" hidden data-t="Controller">Controller</dt><dd class="joy" hidden data-t="Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch">Triggers aim and fire. A use, B crouch, X reload, Y shout, up torch</dd></dl>
   <dl class="thumbs keys"><dt data-t="Left thumb">Left thumb</dt><dd data-t="Move. Push further to run">Move. Push further to run</dd><dt data-t="Right thumb">Right thumb</dt><dd data-t="Look around">Look around</dd><dt data-t="Fire">Fire</dt><dd data-t="Tap to shoot, hold to aim and keep shooting">Tap to shoot, hold to aim and keep shooting</dd><dt data-t="Aim">Aim</dt><dd data-t="Tap to raise or lower the sights, or hold">Tap to raise or lower the sights, or hold</dd><dt data-t="Doors">Doors</dt><dd data-t="Walk into them. Crouch to open them quietly">Walk into them. Crouch to open them quietly</dd><dt data-t="Reload">Reload</dt><dd data-t="Tap Reload, next to your ammo count">Tap Reload, next to your ammo count</dd><dt data-t="Shout">Shout</dt><dd data-t="Aim at someone and tap Hands up!">Aim at someone and tap Hands up!</dd></dl>
-  <div class="row"><button id="play" class="main" disabled>Loading</button><button id="fresh" hidden data-t="Start from flat 12">Start from flat 12</button><button id="daily" hidden data-t="Daily run">Daily run</button><button id="hold" hidden data-t="Hold out">Hold out</button><button id="again" hidden data-t="Restart">Restart</button><button id="menu" hidden data-t="Main menu">Main menu</button><div id="level" class="seg" role="group" aria-label="Difficulty" hidden><button data-level="easy" data-t="Easy">Easy</button><button data-level="normal" data-t="Normal">Normal</button><button data-level="hard" data-t="Hard">Hard</button></div><label for="sens"><span data-t="Look speed">Look speed</span> <input id="sens" type="range" min="20" max="250" value="100"></label><label for="vol"><span data-t="Volume">Volume</span> <input id="vol" type="range" min="0" max="100" value="80"></label><claude-share></claude-share></div>
-  <p id="install" hidden></p>
-  <small id="ver">Version 14</small>
+  </div>
 </div>
 <script src="vendor/three.min.js"></script>
 <script src="js/words.js"></script>
@@ -111,6 +134,7 @@ if (navigator.standalone) document.documentElement.style.setProperty('--H', '100
 <script src="js/mission.js"></script>
 <script src="js/minds.js"></script>
 <script src="js/view.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
