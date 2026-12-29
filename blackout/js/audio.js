@@ -40,6 +40,8 @@ const Sound = {
   ear: { x: 0, z: 0, yaw: 0 },
   start() {
     if (this.ctx) { this.ctx.resume().catch(() => {}); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // an iPhone in silent mode mutes a web page's sound unless the page says it is there to play some
+    for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, () => { if (this.ctx && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {}); }, { capture: true, passive: true }); // a call or another app can stop the sound: the next touch brings it back
     try {
       const a = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), N = a.sampleRate * 2, b = this.white = a.createBuffer(1, N, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < N; i++) d[i] = Math.random() * 2 - 1;
       this.out = a.createGain(); this.out.gain.value = this.vol; this.muffle = a.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; c.attack.value = .002; const lid = a.createWaveShaper(), pre = a.createGain(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 3, y = Math.abs(x); curve[i] = Math.sign(x) * (y < .8 ? y : .8 + .19 * Math.tanh((y - .8) / .19)); } lid.curve = curve; pre.gain.value = 1 / 3; // a soft lid stops clipping without flattening the crack
