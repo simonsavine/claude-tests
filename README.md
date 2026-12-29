@@ -17,6 +17,12 @@ Come up behind a gunman who hasn't noticed you, crouched and with the torch off,
 
 **Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. After each wave the game waits while you choose one of three upgrades (`PERKS` in `js/mission.js`). The most waves you have held is kept for each difficulty.
 
+**Flashbangs** (G, or the Flash button) go where you look and go off about a second and a half after you let go. A gunman who can see the bang can't see, hear or shoot for up to 4.6 seconds, less if he is far away or facing the other way; while it lasts he is easier to talk down and can be taken down from any side. Look away or take cover, because it blinds you too. You start with two, find another on each new floor and after each wave, and can carry three.
+
+**Run at a closed door** that opens away from you and you burst through it, and a gunman right behind it is stunned for a moment. It is loud. On a phone, **raising your sights close to a corner leans you round it**.
+
+The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle and a shotgun on the bench and you never run out. It does not touch your saved run or your best times.
+
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
 - `js/flat.js`: the three floor plans, the stairwell, doors, the lift, furniture, what bullets pass through, path finding
@@ -24,6 +30,8 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/mission.js`: the mission floor by floor, the endings, the difficulties, the daily rules and the waves (`HOLD`). Start here to change how hard it is
 - `js/minds.js`: how the gunmen and neighbour behave (reaction times and accuracy are here; `through` is shooting through walls, `fix` is going to the fuse box, `odds` decides who gives up)
 - `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift; `wave` and `waves` run Hold out)
+- `js/flashbang.js`: how a flashbang flies, who it blinds and for how long, and the throwing hand (the numbers are in `FLASH` at the top)
+- `js/range.js`: the figures on the practice range. Where they stand is `targets` in `js/flat.js`
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
 - `js/audio.js`: synthesised sound
@@ -35,7 +43,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/voices.js`, `js/voices-fr.js`: the recorded lines (AI-generated voices), stored as MP3. The French ones and the newer English ones were made with Kokoro (Apache 2.0), whose French voice was trained on the SIWIS recordings (CC BY 4.0)
 - `vendor/three.min.js`: three.js r160 (MIT), for 3D drawing
 
-On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
+On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you, or was until a flashbang blinded him; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
 Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 

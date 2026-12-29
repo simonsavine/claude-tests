@@ -26,8 +26,8 @@ const UI = (() => {
   page('');
 
   function screen(mode, run, floor, won, goal) { // a menu has just opened
-    $('panel').dataset.mode = mode; page(''); if (mode === 'pause' || mode === 'end') { set.told = true; save(); } $('text').hidden = mode === 'title' && set.told; const steps = $('floors'), on = !!run && !run.hold && (mode === 'pause' || mode === 'end'); steps.hidden = !on; steps.textContent = '';
-    if (on) PLANS.forEach((p, i) => { const li = document.createElement('li'); li.textContent = p.open ? T('Roof') : `${T('Flat')} ${p.flat}`; li.className = won || i < floor ? 'done' : i === floor ? 'here' : ''; if (i === floor && !won) li.setAttribute('aria-current', 'step'); steps.append(li); });
+    $('panel').dataset.mode = mode; page(''); if (mode === 'pause' || mode === 'end') { set.told = true; save(); } $('text').hidden = mode === 'title' && set.told; const steps = $('floors'), on = !!run && !run.hold && !run.range && (mode === 'pause' || mode === 'end'); steps.hidden = !on; steps.textContent = '';
+    if (on) PLANS.forEach((p, i) => { if (p.targets) return; const li = document.createElement('li'); li.textContent = p.open ? T('Roof') : `${T('Flat')} ${p.flat}`; li.className = won || i < floor ? 'done' : i === floor ? 'here' : ''; if (i === floor && !won) li.setAttribute('aria-current', 'step'); steps.append(li); });
     $('now').hidden = !(mode === 'pause' && goal); $('nowText').textContent = goal || '';
   }
 

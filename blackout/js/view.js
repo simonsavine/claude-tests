@@ -14,7 +14,7 @@ class View {
     const vs = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', mk = (fs, un) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'varying vec2 u;' + fs, uniforms: un, depthTest: false, depthWrite: false });
     this.bright = mk('uniform sampler2D t;uniform vec2 p;void main(){vec3 s=vec3(0);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);vec3 q=texture2D(t,u+o*p).rgb;if(q.r+q.g+q.b>=0.)s+=min(q,vec3(12.));}s*=.25;float l=max(s.r,max(s.g,s.b));gl_FragColor=vec4(s*smoothstep(.7,2.2,l),1.);}', { t: { value: null }, p: { value: new THREE.Vector2() } });
     this.blur = mk('uniform sampler2D t;uniform vec2 p;void main(){vec3 s=texture2D(t,u).rgb*.227;s+=(texture2D(t,u+p*1.385).rgb+texture2D(t,u-p*1.385).rgb)*.316;s+=(texture2D(t,u+p*3.231).rgb+texture2D(t,u-p*3.231).rgb)*.07;gl_FragColor=vec4(s,1.);}', { t: { value: null }, p: { value: new THREE.Vector2() } });
-    this.film = mk(`uniform sampler2D t,b,g;uniform vec2 px;uniform float time,hurt,low,fade,aim,rich,full,lift,gain;uniform float asp;
+    this.film = mk(`uniform sampler2D t,b,g;uniform vec2 px;uniform float time,hurt,low,fade,aim,blind,glare,rich,full,lift,gain;uniform float asp;
       vec3 tx(vec2 p){vec3 q=texture2D(t,p).rgb;return q.r+q.g+q.b>=0.?min(q,vec3(40.)):vec3(0.);}float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
       vec3 aces(vec3 x){x*=.72;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec2 c=u-.5;float r=dot(c*vec2(asp*.75,1.),c*vec2(asp*.75,1.));vec2 ca=c*r*(.006-rich*.0035);
@@ -23,7 +23,8 @@ class View {
         s*=1.-smoothstep(.12,.62+aim*-.12,r)*(.6-rich*.2);float l=dot(s,vec3(.3,.59,.11));s=mix(s,vec3(l)*vec3(1.02,1.,.97),.12+low*.6);
         s=aces(s);s=pow(s,vec3(1./2.2));s=mix(s,s*s*(3.-2.*s),.1+rich*.08);float v=dot(s,vec3(.3,.59,.11));s*=mix(vec3(1.),mix(vec3(.9,1.,1.12),vec3(1.05,1.,.94),smoothstep(.04,.55,v)),rich); s=pow(s,vec3(1./lift)); // cool shadows, warm lamps, and dark corners you can still make out on a phone
         s=mix(s,vec3(.36,.02,.01),clamp(hurt*smoothstep(.02,.42,r)+low*.75*smoothstep(.1,.45,r),0.,.9));
-        s+=(h(u*vec2(913.,517.)+fract(time)*7.)-.5)*.035;gl_FragColor=vec4(s*fade,1.);}`, { t: { value: null }, b: { value: null }, g: { value: null }, px: { value: new THREE.Vector2() }, rich: { value: 0 }, full: { value: 0 }, lift: { value: 1 }, gain: { value: 1 }, time: { value: 0 }, hurt: { value: 0 }, low: { value: 0 }, fade: { value: 1 }, aim: { value: 0 }, asp: { value: 1 } });
+        s=mix(s,vec3(glare),blind*(1.-.25*r*(1.-blind)));
+        s+=(h(u*vec2(913.,517.)+fract(time)*7.)-.5)*.035;gl_FragColor=vec4(s*fade,1.);}`, { t: { value: null }, b: { value: null }, g: { value: null }, px: { value: new THREE.Vector2() }, rich: { value: 0 }, full: { value: 0 }, lift: { value: 1 }, gain: { value: 1 }, time: { value: 0 }, hurt: { value: 0 }, low: { value: 0 }, fade: { value: 1 }, aim: { value: 0 }, blind: { value: 0 }, glare: { value: matchMedia('(prefers-reduced-motion: reduce)').matches ? .3 : .97 }, asp: { value: 1 } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.film); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
   pass(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); }

@@ -9,9 +9,9 @@
 #top nav{display:flex;gap:8px}#top button{min-height:44px;padding:6px 16px;font-size:17px}
 #acts{display:flex;flex-wrap:wrap;gap:10px}
 .card h2,.card p,.card small,claude-share:empty{display:none}
-#modes,.card{display:contents}#panel:not([data-mode=title]) :is(#cDaily,#cHold){display:none}
+#modes,.card{display:contents}#panel:not([data-mode=title]) :is(#cDaily,#cHold,#cRange){display:none}
 [data-mode=title] #acts{display:block}
-[data-mode=title] #modes{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;max-width:980px}
+[data-mode=title] #modes{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;max-width:1120px}
 [data-mode=title] .card{display:flex;flex-direction:column;gap:4px;padding:13px 14px 14px;background:#12181ad9;border-radius:4px}
 [data-mode=title] #cMission{background:#262d2fe6}
 [data-mode=title] .card h2{display:block;margin:0;font-size:22px;line-height:1.15;font-weight:700}
@@ -24,6 +24,8 @@
 #floors{display:flex;gap:6px;list-style:none;padding:0;margin-bottom:0;max-width:420px}
 #floors li{flex:1;padding-top:7px;border-top:4px solid #ece8dd30;color:var(--dim);font-size:16px}#floors li.done{border-color:var(--ink);color:var(--ink)}#floors li.here{border-color:var(--amber);color:var(--ink);font-weight:700}
 #panel #now{margin-top:12px}#now b{margin-right:6px;color:var(--dim);font-weight:600}
+
+@media(max-width:1000px){[data-mode=title] #modes{gap:8px}[data-mode=title] .card{padding:12px}[data-mode=title] .card h2{font-size:20px}}
 
 /* ---- settings and controls */
 #panel:not([data-page=""])>:not(#top):not(.page){display:none!important}
@@ -66,9 +68,10 @@
 #panel{padding:max(14px,env(safe-area-inset-top)) max(5vw,20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(5vw,20px,env(safe-area-inset-left))}
 #pad,#hud{--w:calc(clamp(136px,19vw,176px)*var(--k))}
 #pad #bFire{height:calc(112px*var(--k))}#pad #bAim{height:calc(112px*var(--k));width:calc(72px*var(--k))}
+#pad #bFlash{padding:0;font-size:calc(17px*min(1,var(--k)));height:calc(56px*var(--k));width:calc(72px*var(--k));bottom:calc(var(--b) + 112px*var(--k) + 8px)}
 #pad #bCrouch{height:calc(56px*var(--k));bottom:calc(var(--b) + 112px*var(--k) + 8px)}
 #ammo{height:calc(56px*var(--k));bottom:calc(var(--b) + 168px*var(--k) + 16px);overflow:hidden}
-#pad #bFire:not(.down),#pad #bAim:not(.down):not(.on),#pad #bCrouch:not(.down):not(.on),#ammo:not(.busy):not(.low){opacity:var(--o)}
+#pad #bFire:not(.down),#pad #bAim:not(.down):not(.on),#pad #bFlash:not(.down),#pad #bCrouch:not(.down):not(.on),#ammo:not(.busy):not(.low){opacity:var(--o)}
 #rounds{bottom:0}#ammo.busy #rounds{background:#0a0c0d30}#ammo.busy #rounds::after{background:#0a0c0d}
 #ammo.low{border-color:var(--red)}#ammo.low em{animation:nag 1s infinite}@keyframes nag{50%{color:#ff8a75}}
 #panel .thumb{display:flex}
@@ -77,10 +80,11 @@
 .lefty #try i{right:auto;left:5px}.lefty #try i:nth-child(2){left:calc(7px + 21px*var(--k))}
 .lefty #move{inset:0 0 0 54%}.lefty #look{inset:0 46% 0 0}
 .lefty #pad #bFire,.lefty #pad #bCrouch,.lefty #ammo,.lefty #pad #bPause{right:auto;left:var(--l)}
-.lefty #pad #bAim{right:auto;left:calc(var(--l) + var(--w) + 8px)}.lefty #pad #bTorch{right:auto;left:calc(var(--l) + 54px)}
+.lefty #pad :is(#bAim,#bFlash){right:auto;left:calc(var(--l) + var(--w) + 8px)}.lefty #pad #bTorch{right:auto;left:calc(var(--l) + 54px)}
 .lefty #time{left:auto;right:var(--r)}.lefty #goal{left:auto;right:var(--r);text-align:right}
 .lefty #say{left:57%}.lefty #hMove{left:auto;right:calc(var(--r) + 8px)}.lefty #hLook{right:auto;left:calc(var(--l) + var(--w) + 24px)}
 }
+@media(pointer:coarse) and (orientation:landscape){#bFlash:not([hidden])~#hLook{bottom:calc(var(--b) + 168px*var(--k) + 22px)}}
 @media(pointer:coarse) and (orientation:portrait){#pad #bAct{bottom:calc(var(--b) + 235px*var(--k) + 20px)}#hLook{bottom:calc(var(--b) + 235px*var(--k) + 14px)}.lefty #say{left:50%}.lefty #hLook{left:var(--l)}}
 @media(orientation:portrait) and (max-width:700px){
 [data-mode=title] #modes{grid-template-columns:1fr}
@@ -89,4 +93,5 @@
 [data-mode=title] .card:not(#cMission) button{max-width:36vw}
 :lang(fr) #ammo{gap:4px}:lang(fr) #ammo em{margin:0;font-size:13px}}
 @media(max-height:460px){#panel>*+*{margin-top:9px}#panel h1{font-size:32px;padding:0}[data-mode=title] .card{padding:10px 12px 12px;gap:2px}[data-mode=title] .card p{font-size:15px}[data-mode=title] .card button{padding:8px;font-size:17px}[data-mode=title] #text{font-size:15.5px;line-height:1.35}#panel #pControls .keys{font-size:15.5px;gap:5px 14px}.set{min-height:43px}}
+@media(orientation:landscape) and (max-width:760px){[data-mode=title] #modes{grid-template-columns:1fr 1fr}[data-mode=title] .card h2{font-size:19px}[data-mode=title] .card div{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){#ammo.low em{animation:none}}
