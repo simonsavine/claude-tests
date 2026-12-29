@@ -2,9 +2,9 @@
 // main.js calls UI.screen() when a menu opens, and UI.frame() once a frame. Looks are in css/ui.css. Hit marks and health bars are in hits.js.
 const UI = (() => {
   const $ = id => document.getElementById(id), KEY = 'blackout-1-ui', HTML = document.documentElement;
-  // What the player can change here. told: they have played, so the menu can skip the story. health, marks, bars, seen and way switch one part of the display off each. rich: the fuller picture, drawn by rich.js.
-  const set = { bright: 100, aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, bars: true, seen: true, way: true, rich: true };
-  try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in set) if (typeof s[k] === typeof set[k]) set[k] = s[k]; } catch {}
+  // What the player can change here. auto: the gun fires by itself on a phone. coach: short tips the first time something happens, and tips: the ones already shown. told: they have played, so the menu can skip the story. health, marks, bars, seen and way switch one part of the display off each. rich: the fuller picture, drawn by rich.js.
+  const set = { bright: 100, aim: 65, size: 100, show: 100, lefty: false, told: false, health: true, marks: true, bars: true, seen: true, way: true, rich: true, auto: false, coach: true, tips: '' };
+  try { const s = JSON.parse(localStorage.getItem(KEY)) || { auto: matchMedia('(pointer:coarse)').matches }; for (const k in set) if (typeof s[k] === typeof set[k]) set[k] = s[k]; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} };
   const write = (el, t) => { if (el.textContent !== t) el.textContent = t; }, flag = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
 
@@ -63,5 +63,5 @@ const UI = (() => {
     const side = Math.min(150, W * .22), px = (x + 1) / 2 * W, qx = Math.max(side, Math.min(W - side - (W > H ? 130 : 0), px)), qy = Math.max(H * .3, Math.min(H * .55, (1 - y) / 2 * H)), off = px < qx - 1 ? 'left' : px > qx + 1 ? 'right' : '';
     el.style.transform = `translate(${qx.toFixed(1)}px,${qy.toFixed(1)}px)`; if (el.className !== off) el.className = off; write(el.lastElementChild, `${Math.round(d)}\u00a0m`);
   }
-  return { set, screen, page, frame };
+  return { set, save, screen, page, frame };
 })();

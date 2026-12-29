@@ -56,7 +56,7 @@ class Gunman extends Mind {
     if (this.g.bold < Math.random() || dist(at, this.p.pos) > 9 || Math.abs((at.y || 0) - this.p.pos.y) > .5 || !this.g.thin(this.eye(), { x: at.x, y: (at.y || 0) + 1.15, z: at.z })) return; this.blind = 3 + Math.floor(Math.random() * 3); this.wait = Math.max(this.wait, 1.6); this.next = Math.max(this.next, .3); if (!this.g.walled) { this.g.walled = true; this.say('wall', ['He\'s behind the wall!', 'gun_wall']); }
   }
   dazzle(t, at) { // a flashbang, or a door in the face. He can't see, hear or shoot until it wears off, and then he comes looking
-    if (this.down || t < .4) return; if (!(this.dazed > 0)) this.g.sound('gasp', this.p.pos); this.dazed = Math.max(this.dazed || 0, t); this.state = 'hunt'; this.last = spotOf(at); this.notice = this.other = this.burst = this.blind = 0; this.path = []; this.p.move.set(0, 0, 0); this.rethink();
+    if (this.down || t < .4) return; if (!(this.dazed > 0)) { this.g.sound('gasp', this.p.pos); this.fought = this.state === 'fight'; } this.dazed = Math.max(this.dazed || 0, t); this.state = 'hunt'; this.last = spotOf(at); this.notice = this.other = this.burst = this.blind = 0; this.path = []; this.p.move.set(0, 0, 0); this.rethink();
   }
   fix() { this.state = 'fix'; this.path = []; this.wait = 1.4 + Math.random(); this.say('dark', ['Who cut the lights?', 'gun_dark']); } // the lights went out, and he is the one who has to go and see
   update(dt) {

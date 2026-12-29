@@ -18,6 +18,25 @@ const HOLD = { bold: .45, skill: .95, harm: .75, goal: 'Hold the flat. They are 
   by: { lift: ['They\'re in the lift.', 'radio_inlift'], stairs: ['They\'re on the stairs, coming down.', 'radio_instairs'], both: ['Lift and stairs, both at once.', 'radio_both'] }, worse: ['More of them this time.', 'radio_worse'], cut: ['They\'ve cut your power.', 'radio_cut'], lull: ['That\'s all of them for now. Reload.', 'radio_lull'] };
 // The practice range: a gutted flat with plywood figures to shoot at. Nobody shoots back, and nothing here touches your saved run or your best times.
 const RANGE = { storey: 2, bold: 0, skill: 1, harm: 1, goal: 'Practice range. The figures stand up again.', radio: ['Nobody lives in this one any more. Take your time.'] };
+// Hold out: what you can choose between waves. most: how many times you can take it. What each one does is in main.js, wherever perk('...') is asked for.
+const PERKS = [
+  { id: 'reload', most: 2, name: 'Quick hands', text: 'You reload a third faster.' },
+  { id: 'steady', most: 2, name: 'Steady aim', text: 'Less kick, and tighter shots.' },
+  { id: 'vest', most: 2, name: 'Body armour', text: 'Each hit hurts a fifth less.' },
+  { id: 'rounds', most: 2, name: 'Heavy rounds', text: 'Your pistol hits a quarter harder.' },
+  { id: 'wind', most: 2, name: 'Second wind', text: 'You start to recover sooner after a hit.' },
+  { id: 'long', most: 1, name: 'Longer magazines', text: 'Rifles you take hold 30 rounds.' },
+  { id: 'ammo', most: 99, name: 'Spare magazines', text: '30 more rounds for your pistol, now.' }
+];
+// Short tips, each shown once, the first time it matters. auto: the version when the gun fires by itself. When they appear is in coach.js.
+const COACH = {
+  move: { keys: 'Move with {KeyW} {KeyA} {KeyS} {KeyD}, and look with the mouse.' },
+  seen: { touch: 'The arc means someone is noticing you. Step out of his sight, or switch off your torch.', keys: 'The arc means someone is noticing you. Step out of his sight, or switch off your torch with {KeyT}.' },
+  shout: { touch: 'Not sure who it is? Tap Hands up! A gunman may surrender.', keys: 'Not sure who it is? Shout with {KeyV}. A gunman may surrender.' },
+  fight: { touch: 'Hold Fire to aim and keep shooting.', auto: 'Keep him in the middle of the screen. Your gun fires by itself.', keys: 'Right mouse button to aim, left to shoot.' },
+  hurt: { touch: 'Get behind a wall. You recover after a few seconds.', keys: 'Get behind a wall. You recover after a few seconds.' },
+  loot: { touch: 'Walk over his rifle to pick up ammunition.', keys: 'Walk over his rifle to pick up ammunition.' }
+};
 const ENDS = {
   gaveUp: ['You shot a man who had given up', 'His hands were up and his rifle was on the floor. Once a man gives up, leave him be.'],
   lost: { Neighbour: ['Your neighbour was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'], Witness: ['The witness was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'] },
