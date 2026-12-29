@@ -5,12 +5,12 @@ const Guns = {
   // vol: loudness; wet: how much goes to the room's echo; lead: seconds from the call to the moment the parts meet, so the sound lands on the movement
   MIX: {
     pistol: { vol: 1.35, wet: .1, shot: true }, rifle: { vol: 1.6, wet: .1, shot: true }, shotgun: { vol: 2.1, wet: .14, shot: true }, riflefar: { vol: 2.6, wet: .3, shot: true }, shotgunfar: { vol: 3.2, wet: .35, shot: true },
-    magout: { vol: .34, lead: .004 }, magin: { vol: .5, lead: .12 }, slide: { vol: .5, lead: .05 }, magfall: { vol: .2, lead: .01 }, dry: { vol: .3, lead: .004 },
-    riflemagout: { vol: .38, lead: .004 }, riflemagin: { vol: .46, lead: .13 }, riflepull: { vol: .42, lead: .19 }, riflebolt: { vol: .48, lead: .045 },
+    magout: { vol: .34, lead: .004 }, magin: { vol: .5, lead: .12 }, slide: { vol: .5, lead: .05 }, magfall: { vol: .2, lead: .01 }, dry: { vol: .3, lead: .004 }, reach: { vol: .17, wet: .04, lead: .22 }, grip: { vol: .2, wet: .05, lead: .02 },
+    riflemagout: { vol: .38, lead: .004 }, riflemagin: { vol: .46, lead: .13 }, riflepull: { vol: .22, lead: .19 }, riflebolt: { vol: .48, lead: .045 },
     pumpback: { vol: .5, wet: .16, lead: .08 }, pumpfwd: { vol: .62, wet: .2, lead: .08 }, shellin: { vol: .46, lead: .08 }, hull: { vol: .22, wet: .2, lead: .01 }, shell: { vol: .13, wet: .2, lead: .01 }
   },
   // what the synthesised set calls the same thing, and how much later it has to start
-  OLD: { magin: ['magin', .07], slide: ['slide', .02], riflemagout: ['magout', 0], riflemagin: ['magin', .08], riflepull: null, riflebolt: ['slide', 0], pumpback: ['pumpback', .068], pumpfwd: ['pumpfwd', .068], shellin: ['shellin', .045] },
+  OLD: { magin: ['magin', .07], slide: ['slide', .02], riflemagout: ['magout', 0], riflemagin: ['magin', .08], riflepull: null, reach: null, grip: null, riflebolt: ['slide', 0], pumpback: ['pumpback', .068], pumpfwd: ['pumpfwd', .068], shellin: ['shellin', .045] },
   start(a) {
     if (typeof GUNSHOTS === 'undefined') return; const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }, got = {};
     const open = s => new Promise(ok => a.decodeAudioData(un(s), ok, () => ok()));
@@ -19,6 +19,7 @@ const Guns = {
       this.skip = late > .004 && late < .08 ? late - .0005 : 0; for (const k in got) this.bank[k] = got[k].filter(Boolean);
     });
   },
+  early(name, rate = 1) { return (this.MIX[name]?.lead || 0) * rate; }, // how long before its moment a sound has to start, in the reload's own time (rate: how fast that runs)
   play(name, at, wall) { // true: played, or not needed
     const far = at && (name === 'rifle' || name === 'shotgun') ? name + 'far' : at && name === 'magout' ? 'riflemagout' : name, M = this.MIX[far], B = this.bank[far]; if (!M) return false;
     if (!this.on || !B?.length) { if (!(name in this.OLD)) return false; const o = this.OLD[name]; if (o) setTimeout(() => Sound.play(o[0], at, wall, true), o[1] * 1000); return true; }

@@ -4,7 +4,7 @@ D,O=sys.argv[1:]; M=json.load(open(D+'/meta.json')); STEREO={'pistol','rifle','s
 CRED="""// Recordings of real guns and their parts, all released by their authors as CC0: free for any use, no credit needed. Layered and shaped by tools/gun-sounds/cook.py, packed by pack.py.
 // Shots: The Free Firearm Sound Library (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney; opengameart.org/content/the-free-firearm-sound-library).
 // Handling, Freesound author (number): jackthemurray (393732, 393734), ceremonialchapstick (142893), Benthran (880542), nikkolaus (442560), TotallyPhilip (755495), Pjkasinski3 (171630), shelbyshark (508245),
-// ManniHW (884979), Dentrabert (673317), MrGungus (773860), rammbostein (436070), GrayJoy (210102), Stoniac (842738).
+// ManniHW (884979), Dentrabert (673317), MrGungus (773860), rammbostein (436070), GrayJoy (210102), Stoniac (842738), Nox_Sound (555307), mosszaaa (736383), j1987 (237047), craigsmith (486075).
 // Each take: [when the parts meet, in seconds, the MP3]. GUNSHOTS_CLICK: a single click .05 s in, to measure how much silence the browser's decoder leaves at the start.
 """
 def mp3(src,rate): return base64.b64encode(subprocess.run(['ffmpeg','-v','error',*src,'-c:a','libmp3lame','-b:a',rate,'-ar','48000','-map_metadata','-1','-id3v2_version','0','-f','mp3','-'],capture_output=True,check=True).stdout).decode()

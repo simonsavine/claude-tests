@@ -90,4 +90,8 @@ part('hull',[('773860',0,1.0,.01,.8)],1.,.01,None,15,lambda d:flt(d,'high',250))
 for a,b in((2.31,3.0),(4.08,4.8),(7.61,8.2),(9.91,10.7)): part('shell',[('210102',a,b,.012,1,1500)],b-a-.02,.012,None,17,lambda d:shelf(d,7000,-5),.1)
 part('magfall',[('393732',12.53,12.8,.012,1),('393732',10.77,11.0,.13,.4)],.36,.012,(284,174,0.016,0.15,1),14,warm); part('magfall',[('393732',11.04,11.4,.03,1)],.36,.03,(284,174,0.016,0.15,1),14,warm)
 part('dry',[('842738',11.69,11.8,.01,1)],.12,.01,None,14); part('dry',[('842738',15.99,16.1,.01,1)],.12,.01,None,14)
+# between the clicks: the sleeve and the pouch as the hand fetches the next magazine or shell, then the hand closing on the gun again
+soft=lambda d:shelf(flt(d,'high',160),6500,-2)
+for a,b,k in((1.75,2.4,.5),(4.6,5.1,.55),(14.65,15.15,.5)): part('reach',[('555307',a,b,.13,k,160),('736383',.18,.62,.27,1,120)],.46,.27,None,12.5,soft,.12)
+for a,b,c in((.68,.86,(1.85,2.0)),(3.95,4.16,(5.3,5.44)),(.13,.3,(1.85,2.0))): part('grip',[('237047',a,b,.03,1,110),('486075',*c,.045,.22,500)],.24,.03,(235,150,.012,.3,1),12.5,soft,.12)
 json.dump(META,open(OUT+'/meta.json','w'),indent=0); print({k:len(v) for k,v in META.items()})
