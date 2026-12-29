@@ -17,13 +17,11 @@ Come up behind a gunman who hasn't noticed you, crouched and with the torch off,
 
 **Hold out** is a second way to play: you are in one of the three flats and they come for you in waves, by the lift and the stairs, a little more of them and a little sharper each time. Every third wave they cut your power, and from the sixth some of them wear body armour: go for the head or the legs, use a rifle, or get behind them. After each wave the game waits while you choose one of three upgrades (`PERKS` in `js/mission.js`). The most waves you have held is kept for each difficulty.
 
-**A rifle you take** holds 20 rounds and reloads like the pistol: R, or the Reload button. Every gunman carries one spare rifle magazine, which you get with his rifle or by walking over him, and you can carry two (`CLIPS` in `js/main.js`). When the rifle and its spares are empty you go back to the pistol. The timing of the reload is in `RIFLE` in `js/gun.js`.
-
 **Flashbangs** (G, or the Flash button) go where you look and go off about a second and a half after you let go. A gunman who can see the bang can't see, hear or shoot for up to 4.6 seconds, less if he is far away or facing the other way; while it lasts he is easier to talk down and can be taken down from any side. Look away or take cover, because it blinds you too. You start with two, find another on each new floor and after each wave, and can carry three.
 
 **Run at a closed door** that opens away from you and you burst through it, and a gunman right behind it is stunned for a moment. It is loud. On a phone, **raising your sights close to a corner leans you round it**.
 
-The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle on the bench, which comes back when you have used it up, and you never run out for the pistol. It does not touch your saved run or your best times.
+The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle on the bench and you never run out. It does not touch your saved run or your best times.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.
 
