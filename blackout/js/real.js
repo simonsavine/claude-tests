@@ -1,4 +1,4 @@
-// Real bodies: modelled people with cloth, skin and fingers (js/men.js for gunmen, js/folk.js for those you rescue), bent by the same joints as everyone else in people.js.
+// Real bodies: modelled people with cloth, skin and fingers (js/men.js for the masked gunman, js/crew.js for the others, js/folk.js for those you rescue), bent by the same joints as everyone else in people.js.
 // The game only ever moves the joints. This file turns them into the position of every bone, including the ones that keep a sleeve from wringing like a towel.
 const Real = (() => {
   const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1), PEOPLE = {}; let ready = null;
@@ -36,7 +36,7 @@ const Real = (() => {
     const out = {}; for (const k in mats) if (k === 'hair') { const h = out.hair = new THREE.MeshStandardMaterial({ map: mats.hair[0], roughness: .75, alphaTest: .42, side: THREE.DoubleSide }); out.hair = Rich.rim(h); } else out[k] = make(mats[k]); return out;
   }
   const picture = async (src, colour, half) => { const i = new Image(); i.src = src; await i.decode(); let s = i; if (half) { s = document.createElement('canvas'); s.width = i.width / 2; s.height = i.height / 2; s.getContext('2d').drawImage(i, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
-  const load = () => ready ||= Promise.all([['man', MAN], ...FOLK.map((f, i) => ['folk' + i, f])].map(async ([k, def]) => { try { const half = !Rich.on(), P = model(def), m = {}; for (const q in P.pics) m[q] = await Promise.all(P.pics[q].map((s, i) => picture(s, !i, half))); P.mats = m; P.pics = null; PEOPLE[k] = P; } catch (e) { console.warn('A modelled person would not load; using the old one.', k, e); } }));
+  const load = () => ready ||= Promise.all([['man', MAN], ...CREW.map(f => [f.name, f]), ...FOLK.map((f, i) => ['folk' + i, f])].map(async ([k, def]) => { try { const half = !Rich.on(), P = model(def), m = {}; for (const q in P.pics) m[q] = await Promise.all(P.pics[q].map((s, i) => picture(s, !i, half))); P.mats = m; P.pics = null; PEOPLE[k] = P; } catch (e) { console.warn('A modelled person would not load; using the old one.', k, e); } }));
   function detail() { const on = Rich.on(); for (const P of Object.values(PEOPLE)) for (const k in P.paint) for (const m of Object.values(P.paint[k])) if (m.userData.bumps) { m.normalMap = on ? m.userData.bumps : null; m.needsUpdate = true; } } // lighter detail: no bumps
 
   // ---- the walk, as recorded
