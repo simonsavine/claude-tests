@@ -1,4 +1,8 @@
-numpy
-pyworld
-sherpa-onnx==1.13.8
+voxcpm
+torch<2.12
+torchaudio<2.12
+huggingface_hub
+sherpa-onnx
 soundfile
+scipy
+numpy

@@ -1,190 +1,131 @@
-"""Makes the spoken lines for Blackout, so that new ones match the voices already in the game. See README.md beside this file."""
-import argparse, base64, glob, json, os, re, subprocess, sys, unicodedata, urllib.request
+"""Records the spoken lines for Blackout. See README.md beside this file."""
+import base64, glob, json, os, re, subprocess, sys, unicodedata
+import numpy as np
+from cast import CAST
+from lines import jobs
+import mix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JS = os.path.join(HERE, '..', '..', 'blackout', 'js')
-MODELS = os.environ.get('VOICE_MODELS') or os.path.expanduser('~/.cache/blackout-voices')
-OUT = os.path.join(MODELS, 'out')
+WORK = os.environ.get('VOICE_WORK') or os.path.expanduser('~/.cache/blackout-voices')
+WHISPER = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2'
+ROOF = ['radio_roof', 'radio_genny', 'radio_seen', 'radio_fire', 'radio_below', 'radio_over']
+at = lambda *p: os.path.join(WORK, *p)
 
-# Who is speaking: the Kokoro voice for each language, and how it is reshaped (None: left as it is).
-# Kokoro has one French voice, a woman's, so every French speaker is that voice reshaped.
-# (pitch, throat, lively, effort): pitch multiplies the average pitch; throat below 1 is a longer throat, so a deeper voice;
-# lively scales how much the pitch moves; effort is brighter, as when raising your voice.
-CAST = {
-    'radio': {'en': ('af_kore', None), 'fr': ('ff_siwis', (.80, .93, .90, 0))},
-    'gun': {'en': ('am_onyx', None), 'fr': ('ff_siwis', (.44, .81, 1.10, .35))},     # the gunmen
-    'nbm': {'en': ('am_puck', None), 'fr': ('ff_siwis', (.62, .89, 1.10, .20))},     # the neighbour or the witness, a man
-    'nbf': {'en': ('af_sarah', None), 'fr': ('ff_siwis', None)},                     # the neighbour or the witness, a woman
-    'you': {'en': ('am_michael', None), 'fr': ('ff_siwis', (.52, .85, 1.15, .70))},  # the player shouting
-}
-SPEEDS = (1.0, .88, 1.12)  # tried in this order until one is understood word for word
-LOUD, CEILING = .15, .85   # how loud the speech is (RMS), and where it is gently limited
 
-FILES = {
-    'kokoro': 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2',
-    'whisper': 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2',
-}
-VOICES = ('af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric '
-          'am_fenrir am_liam am_michael am_onyx am_puck am_santa bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george '
-          'bm_lewis ef_dora em_alex ff_siwis').split()  # the order they are stored in
+def model():
+    from voxcpm import VoxCPM
+    return VoxCPM(at('model'), enable_denoiser=False, optimize=False)
+
+
+def speak(m, to, seed, **k):
+    import torch, soundfile as sf
+    torch.manual_seed(seed)
+    x = m.generate(cfg_value=2.0, inference_timesteps=10, retry_badcase=True, **k)
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    sf.write(to, x, m.tts_model.sample_rate)
+    print(os.path.basename(to), round(len(x) / m.tts_model.sample_rate, 1), 's', flush=True)
 
 
 def setup():
-    """Download the voice model and the speech recogniser (about 1 GB)."""
-    import tarfile
-    for name, url in FILES.items():
-        to = os.path.join(MODELS, name)
-        if os.path.isdir(to):
-            print(name, 'is already there')
-            continue
-        print('downloading', name, flush=True)
-        os.makedirs(to + '.part', exist_ok=True)
-        pack = os.path.join(MODELS, name + '.tar.bz2')
-        urllib.request.urlretrieve(url, pack)
-        with tarfile.open(pack) as t:
-            t.extractall(to + '.part', filter='data')
-        os.remove(pack)
-        os.rename(to + '.part', to)
-    print('ready in', MODELS)
+    """Download the voice model (5 GB) and the speech recogniser."""
+    import io, tarfile, urllib.request
+    from huggingface_hub import snapshot_download
+    snapshot_download('openbmb/VoxCPM2', local_dir=at('model'))
+    with tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen(WHISPER).read())) as t:
+        t.extractall(at('whisper'), filter='data')
 
 
-def find(name, pattern):
-    got = glob.glob(os.path.join(MODELS, name, '**', pattern), recursive=True)
-    if not got:
-        sys.exit(f'{pattern} is missing. Run: python make.py setup')
-    return got[0]
+def audition(m):
+    """One recording per character: the voice every line of theirs is modelled on."""
+    for k, (seed, who, text) in CAST.items():
+        if not os.path.exists(at('cast', k + '.wav')):
+            speak(m, at('cast', k + '.wav'), seed, text=f'({who}){text}', max_len=130)
 
 
-def talker(lang):
-    import sherpa_onnx as so
-    k = os.path.dirname(find('kokoro', 'voices.bin'))
-    f = lambda n: os.path.join(k, n)
-    model = so.OfflineTtsKokoroModelConfig(model=f('model.onnx'), voices=f('voices.bin'), tokens=f('tokens.txt'), data_dir=f('espeak-ng-data'),
-                                           lexicon=f('lexicon-gb-en.txt') + ',' + f('lexicon-zh.txt'), lang='' if lang == 'en' else lang)
-    return so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=model, num_threads=2), max_num_sentences=1))
+def record(takes, only):
+    m = model()
+    audition(m)
+    for n in range(1, takes + 1):
+        for lang, who, key, how, text, _ in jobs():
+            to = at('takes', f'{lang}_{key}_{n}.wav')
+            if (not only or f'{lang}_{key}' in only) and not os.path.exists(to):
+                speak(m, to, 1000 * n + sum(map(ord, lang + key)), text=f'({how}){text}', reference_wav_path=at('cast', f'{lang}_{who}.wav'), max_len=70)
 
 
-def listener(lang):
-    import sherpa_onnx as so
-    return so.OfflineRecognizer.from_whisper(encoder=find('whisper', 'small-encoder.int8.onnx'), decoder=find('whisper', 'small-decoder.int8.onnx'),
-                                             tokens=find('whisper', 'small-tokens.txt'), language=lang, task='transcribe', num_threads=2)
+SAME = {'neighbor': 'neighbour', 'armor': 'armour', 'ok': 'okay'}
+NUMBER = {'12': ('twelve', 'douze'), '16': ('sixteen', 'seize'), '20': ('twenty', 'vingt')}
 
 
-def reshape(x, sr, pitch, throat, lively=1.0, effort=0.0):
-    """Turn one voice into another by taking it apart (WORLD) and changing its pitch and resonances."""
-    import numpy as np, pyworld as pw
-    x = x.astype(np.float64)
-    f, t = pw.harvest(x, sr, f0_floor=80, f0_ceil=500)
-    f = pw.stonemask(x, f, t, sr)
-    tone, air = pw.cheaptrick(x, f, t, sr), pw.d4c(x, f, t, sr)
-    n = tone.shape[1]
-    k = np.arange(n)
-    src = np.clip(k / throat, 0, n - 1)
-    lo = src.astype(int)
-    hi, w = np.minimum(lo + 1, n - 1), src - lo
-    tone = np.log(tone)
-    tone, air = tone[:, lo] * (1 - w) + tone[:, hi] * w, air[:, lo] * (1 - w) + air[:, hi] * w
-    if effort:
-        tone = tone + effort * np.interp(k * sr / 2 / (n - 1), [0, 300, 1000, 3000, 6000, 12000], [-.6, -.3, .5, 1.1, .7, 0])
-    voiced = f > 0
-    mean = np.exp(np.log(f[voiced]).mean())
-    f[voiced] = mean * pitch * (f[voiced] / mean) ** lively
-    return pw.synthesize(f, np.exp(tone).copy(order='C'), air.copy(order='C'), sr).astype('f4')
-
-
-def finish(x, sr):
-    """Trim the silence, fade the ends, and bring every line to the same loudness."""
-    import numpy as np
-    on = np.where(np.abs(x) > .02 * np.abs(x).max())[0]
-    x = x[max(0, on[0] - int(.03 * sr)):on[-1] + int(.12 * sr)].copy()
-    n = int(.01 * sr)
-    x[:n] *= np.linspace(0, 1, n)
-    n = int(.06 * sr)
-    x[-n:] *= np.linspace(1, 0, n)
-    speech = x[np.abs(x) > .02 * np.abs(x).max()]
-    x = x * (LOUD / np.sqrt((speech ** 2).mean()))
-    return np.tanh(x / CEILING) * CEILING
-
-
-def hear(r, x, sr):
-    import numpy as np
-    n = int(len(x) * 16000 / sr)
-    y = np.interp(np.arange(n) * sr / 16000, np.arange(len(x)), x).astype('f4')
-    s = r.create_stream()
-    s.accept_waveform(16000, np.concatenate([np.zeros(4000, 'f4'), y, np.zeros(6000, 'f4')]))
-    r.decode_stream(s)
-    return s.result.text.strip()
-
-
-SAME = {'douze': '12', 'twelve': '12', 'seize': '16', 'sixteen': '16', 'vingt': '20', 'twenty': '20', 'deux': '2', 'two': '2', 'okay': 'ok',
-        'neighbour': 'neighbor', 'armour': 'armor'}  # the recogniser spells these its own way
-
-
-def words(s):
+def letters(s, lang):
     s = unicodedata.normalize('NFD', s.lower().replace('œ', 'oe'))
-    s = re.sub('[^a-z0-9]+', ' ', ''.join(c for c in s if not unicodedata.combining(c)))
-    return [SAME.get(w, w) for w in s.split()]
+    words = re.sub('[^a-z0-9]+', ' ', ''.join(c for c in s if not unicodedata.combining(c))).split()
+    return ''.join(NUMBER[w][lang == 'fr'] if w in NUMBER else SAME.get(w, w) for w in words)
 
 
 def wrong(a, b):
-    """The share of words misheard."""
-    a, b = words(a), words(b)
+    """The share of letters misheard."""
     d = list(range(len(b) + 1))
-    for i in range(1, len(a) + 1):
+    for i, x in enumerate(a, 1):
         p, d[0] = d[0], i
-        for j in range(1, len(b) + 1):
-            p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] != b[j - 1]))
+        for j, y in enumerate(b, 1):
+            p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
     return d[-1] / max(1, len(a))
 
 
-def say(who, key, lang, text):
-    import numpy as np, soundfile as sf
-    voice, shape = CAST[who][lang]
-    t, r, best = talker(lang), listener(lang), None
-    for speed in SPEEDS:
-        a = t.generate(text, sid=VOICES.index(voice), speed=speed)
-        x, sr = np.array(a.samples, dtype='f4'), a.sample_rate
-        x = finish(reshape(x, sr, *shape) if shape else x, sr)
-        heard = hear(r, x, sr)
-        got = (wrong(text, heard), speed, heard, x)
-        if best is None or got[0] < best[0]:
-            best = got
-        if not got[0]:
-            break
-    os.makedirs(OUT, exist_ok=True)
-    to = os.path.join(OUT, f'{lang}_{key}.wav')
-    sf.write(to, best[3], sr)
-    print(f'{to}\n  {len(best[3]) / sr:.1f} s at speed {best[1]}, {best[0]:.0%} of words misheard\n  said:  {text}\n  heard: {best[2]}')
-
-
-def pack(replace=False):
-    """Put every line in the out folder into the game's voice files."""
-    for lang, name, const in (('en', 'voices.js', 'VOICES'), ('fr', 'voices-fr.js', 'VOICES_FR')):
-        path = os.path.join(JS, name)
-        src = open(path, encoding='utf-8').read()
-        m = re.search(r'const ' + const + r' = (\{.*\})', src, re.S)
-        lines, added = json.loads(m.group(1)), []
-        for f in sorted(glob.glob(os.path.join(OUT, lang + '_*.wav'))):
-            key = os.path.basename(f)[3:-4]
-            if key in lines and not replace:
-                print(f'{name} already has {key}: left alone (use --replace to change it)')
+def check():
+    """Listen to every take with a speech recogniser. good.json lists the ones it understood that last a sensible time."""
+    import sherpa_onnx as so
+    w, ears, good = glob.glob(at('whisper', '*', ''))[0], {}, {}
+    for lang, _, key, _, text, _ in jobs():
+        k, want = f'{lang}_{key}', letters(text, lang)
+        good[k] = []
+        for f in sorted(glob.glob(at('takes', k + '_[0-9]*.wav'))):
+            n = re.fullmatch(re.escape(k) + r'_(\d+)\.wav', os.path.basename(f))
+            if not n:
                 continue
-            mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-map_metadata', '-1',
-                                  '-write_xing', '0', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
-            lines[key] = [base64.b64encode(mp3).decode()]
-            added.append(key)
-        if added:
-            open(path, 'w', encoding='utf-8').write(src[:m.start(1)] + json.dumps(lines, separators=(',', ':')) + src[m.end(1):])
-        print(f'{name}: added {", ".join(added) or "nothing"}; {len(lines)} lines in all')
+            if lang not in ears:
+                ears[lang] = so.OfflineRecognizer.from_whisper(encoder=w + 'small-encoder.int8.onnx', decoder=w + 'small-decoder.int8.onnx', tokens=w + 'small-tokens.txt', language=lang, task='transcribe', num_threads=2)
+            x, s = mix.load(f, 16000).astype('f4'), ears[lang].create_stream()
+            s.accept_waveform(16000, np.concatenate([np.zeros(4000, 'f4'), x, np.zeros(6000, 'f4')]))
+            ears[lang].decode_stream(s)
+            on = np.where(np.abs(x) > .03 * np.abs(x).max())[0]
+            heard, long = s.result.text.strip(), (on[-1] - on[0]) / 16000
+            if wrong(want, letters(heard, lang)) <= .12 and long < 1.6 + len(want) / 8 + .6 * text.count('...'):
+                good[k].append(int(n[1]))
+            else:
+                print(f'{k} take {n[1]}, {long:.1f} s, heard: {heard}')
+    json.dump(good, open(at('good.json'), 'w'), indent=1)
+    print('no good take yet:', ' '.join(k for k in good if not good[k]) or 'none')
+
+
+def pack():
+    """Mix the good takes and write the game's three voice files. Edit good.json first to choose by ear."""
+    good, out, roof = json.load(open(at('good.json'))), {'en': {}, 'fr': {}}, {'en': {}, 'fr': {}}
+    for lang, who, key, _, _, most in jobs():
+        takes = []
+        for n in good[f'{lang}_{key}'][:most]:
+            x = mix.load(at('takes', f'{lang}_{key}_{n}.wav'))
+            y = mix.radio(x, n) if who == 'radio' else mix.room(x)
+            y = y * min(1, .93 / np.abs(y).max())
+            rate, bits = ('16000', '32k') if who == 'radio' else ('24000', '48k')
+            mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-ar', rate, '-c:a', 'libmp3lame', '-b:a', bits, '-map_metadata', '-1', '-write_xing', '0', '-f', 'mp3', '-'], input=y.astype('f4').tobytes(), capture_output=True, check=True).stdout
+            takes.append(base64.b64encode(mp3).decode())
+        if not takes:
+            sys.exit(f'{lang}_{key} has no good take')
+        (roof if key in ROOF else out)[lang][key] = takes
+    how = 'made with VoxCPM2 (Apache 2.0), an AI voice model. Each voice was designed from a written description, not copied from a real person. See tools/voices.'
+    for name, const, what, lines in (('voices', 'VOICES', 'Spoken lines', out['en']), ('voices-fr', 'VOICES_FR', 'Spoken lines in French', out['fr']), ('voices-roof', 'VOICES_ROOF', 'The radio\'s lines for the roof, in both languages', roof)):
+        text = f'// {what}, {how}\nconst {const} = {json.dumps(lines, separators=(",", ":"))};\n'
+        open(os.path.join(JS, name + '.js'), 'w', encoding='utf-8').write(text)
+        print(name, len(text) // 1000, 'KB,', sum(len(t) for v in (lines.values() if name != 'voices-roof' else [*lines['en'].values(), *lines['fr'].values()]) for t in [v]), 'takes')
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__)
-    s = p.add_subparsers(dest='do', required=True)
-    s.add_parser('setup', help='download the models')
-    q = s.add_parser('say', help='make one line')
-    q.add_argument('who', choices=CAST), q.add_argument('key'), q.add_argument('lang', choices=('en', 'fr')), q.add_argument('text')
-    q = s.add_parser('pack', help='put the new lines into the game')
-    q.add_argument('--replace', action='store_true')
-    a = p.parse_args()
-    setup() if a.do == 'setup' else say(a.who, a.key, a.lang, a.text) if a.do == 'say' else pack(a.replace)
+    do, more = (sys.argv + [''])[1], sys.argv[2:]
+    if do == 'record':
+        record(int(more[0]) if more else 2, set(more[1:]))
+    elif do in ('setup', 'check', 'pack'):
+        globals()[do]()
+    else:
+        sys.exit('Usage: python make.py setup | record [takes] [en_radio_start ...] | check | pack')
