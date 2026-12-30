@@ -57,7 +57,8 @@ const Sound = {
   },
   voices(lang) { // one set of spoken lines per language, unpacked the first time it is wanted
     this.tongue = lang; const V = lang === 'fr' ? typeof VOICES_FR === 'undefined' ? null : VOICES_FR : VOICES, a = this.ctx; if (!a) return; this.sets ||= {}; if (!V) { this.lines = {}; return; }
-    if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; L.ready = Promise.all(Object.entries({ ...V, ...VOICES_ROOF[lang] }).flatMap(([k, T]) => T.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (L[k] ||= [])[i] = q; ok(); }, () => ok()))))); }
+    if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; const todo = Object.entries({ ...V, ...VOICES_ROOF[lang] }).flatMap(([k, T]) => T.map((t, i) => [i, k, t])).sort((p, q) => p[0] - q[0]); // one take of every line first, then the spares: a slow phone has something to say right away
+      const next = () => { const j = todo.shift(); return j && new Promise(ok => { setTimeout(ok, 3000); a.decodeAudioData(un(j[2]), q => { (L[j[1]] ||= [])[j[0]] = q; ok(); }, () => ok()); }).then(next); }; L.ready = Promise.all(Array.from({ length: 16 }, next)); }
     this.lines = this.sets[lang]; this.ready = this.lines.ready;
   },
   loop(type, f, vol) { const a = this.ctx, s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.white; s.loop = true; q.type = type; q.frequency.value = f; g.gain.value = vol; s.connect(q).connect(g).connect(this.muffle); s.start(); return g; },
