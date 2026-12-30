@@ -22,7 +22,8 @@ Work goes in `~/.cache/blackout-voices` (set `VOICE_WORK` to change it). `check`
 
 ## Good to know
 
-- Audition a character speaking calmly. If the audition shouts, every line comes out shrill.
+- Never let an audition shout: every line then comes out shrill. For the gunmen, ask for low, growled threats, and let each line's direction do the screaming.
+- The English cast is American, and so are its words: elevator, apartment, super.
 - The gunmen share two voices, `gun_` and `gunb_`. Every other man uses the second one.
 - A French radio line that changes for a woman has a second version ending in `_f`.
 - The recogniser can stumble on a good line, most often a very short one in French.

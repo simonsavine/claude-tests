@@ -24,3 +24,6 @@ def radio(x,seed=0):
     x=f(f(x,'highpass',380,2),'lowpass',2800,3)
     rng=np.random.default_rng(seed);n=f(f(rng.standard_normal(len(x)),'highpass',600,2),'lowpass',2600,2);e=np.minimum(1,np.arange(len(x))/480)*np.minimum(1,np.arange(len(x))[::-1]/1200)
     return loud(x,.14)+n*e*.0035
+def angry(x):  # a man screaming at you: squeezed hard, louder, with an edge of overload and more bite
+    x=loud(level(loud(f(trim(x),'highpass',85,2),.2),.13,4),.2);x=x+.55*f(f(x,'highpass',1500,2),'lowpass',5500,2)
+    return np.tanh(loud(x,.2)*1.5)/1.5*1.35

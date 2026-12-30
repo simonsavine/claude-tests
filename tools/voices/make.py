@@ -106,7 +106,7 @@ def pack():
         takes = []
         for n in good[f'{lang}_{key}'][:most]:
             x = mix.load(at('takes', f'{lang}_{key}_{n}.wav'))
-            y = mix.radio(x, n) if who == 'radio' else mix.room(x)
+            y = mix.radio(x, n) if who == 'radio' else mix.angry(x) if who.startswith('gun') and 'give' not in key else mix.room(x)
             y = y * min(1, .93 / np.abs(y).max())
             rate, bits = ('16000', '32k') if who == 'radio' else ('24000', '48k')
             mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-ar', rate, '-c:a', 'libmp3lame', '-b:a', bits, '-map_metadata', '-1', '-write_xing', '0', '-f', 'mp3', '-'], input=y.astype('f4').tobytes(), capture_output=True, check=True).stdout

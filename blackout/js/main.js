@@ -210,7 +210,7 @@
   function use() {
     const p = P(), u = target(), N = G.neighbour, M = brief(); if (!u || P().hit || P().toss) return; if (u.quiet) { P().hit = { m: u.quiet, t: 0 }; mouse.fire = false; Sound.play('cloth'); return; } if (u.door) openDoor(u.door, p, 0, p.crouch > .5); if (u.shout) return shout();
     if (u.rescue) { N.order('follow'); G.say(N.who, ...M.ask, N.p.pos); goal(M.out); }
-    else if (u.order) { N.order(u.order); G.say(N.who, u.order === 'stay' ? 'Okay. Don\'t leave me here.' : 'Coming.', u.order === 'stay' ? 'stay' : 'coming', N.p.pos); }
+    else if (u.order) { N.order(u.order); G.say(N.who, u.order === 'stay' ? 'Okay. Don\'t leave me here.' : 'I\'m coming.', u.order === 'stay' ? 'stay' : 'coming', N.p.pos); }
     else if (u.arm) { const m = u.arm; m.taken = true; m.rifle.g.visible = false; m.dropped = null; p.kind = m.shot ? 'shot' : 'rifle'; p.rifle = longMost(); clip(m); p.load = null; p.rack = 0; p.reload = 0; p.loaded = false; p.swap = .0001; Sound.play('cloth'); if (!m.shot) setTimeout(() => Sound.play('riflemagin'), 260); hud(); } else if (u.start) roof.start(kit); else if (u.fuse) fuse(!G.power); else if (u.take) { flat.key.visible = false; G.stage = 'climb'; G.sound('keys', PLAN.key); goal('Take the stairs to the top floor.'); const g = G; setTimeout(() => { if (G !== g || G.over) return; Sound.play('radio'); G.say('Radio', 'That\'s the key. Somebody\'s on the stairs, coming down.', 'radio_key'); }, 900); }
   }
   const together = () => G.neighbour && !G.neighbour.dead && dist(P(), G.neighbour.p.pos) < 2.8;
@@ -267,7 +267,7 @@
   function runLift(dt) {
     if (G.range) return;
     const L = G.lift, N = G.neighbour, B = G.lifter, men = L.men || [B], at = { x: -1, z: -1.2 }, l = flat.lift, top = MISSION[floor].storey; if (!(G.hold ? men.length : B && N?.out) || L.done) return; L.t += dt; const room = roomAt(P().x, P().z);
-    if (!L.told && L.t > 1.2 && !G.hold) { L.told = true; Sound.play('radio'); G.say('Radio', ...(B.late ? ['The one you left behind is coming up in the lift.', 'radio_loose'] : ['The lift\'s moving, and that isn\'t us. Get to the stairs.', 'radio_lift'])); }
+    if (!L.told && L.t > 1.2 && !G.hold) { L.told = true; Sound.play('radio'); G.say('Radio', ...(B.late ? ['The one you left behind is coming up in the elevator.', 'radio_loose'] : ['The elevator\'s moving, and that isn\'t us. Get to the stairs.', 'radio_lift'])); }
     if (!L.here) { l.show(Math.min(top - 1, 1 + Math.floor(L.t / 1.1))); if ((L.hum -= dt) < 0) { L.hum = .5; G.sound('lift', at); } if (G.hold ? L.t > 7 : L.t > 24 || L.t > 2 && (room === 'hall' || room === 'corridor')) { L.here = L.t; l.show(top); G.sound('ding', at); } return; }
     if (!l.target && L.t > L.here + .55) { l.target = 1; G.sound('liftdoor', at); for (const m of men) away(m, false); }
     if (l.target) { if (slideLift(flat, dt) && (G.tick % 8 === 0 || l.open === 1)) stale(); if (l.open > .75 && !L.out && G.hold) { L.out = true; men.forEach(charge); } if (l.open > .75 && !L.out) { L.out = true; B.state = 'listen'; B.wait = .5; const F = WALLS[1].holes[0]; B.last = { x: 1.1, y: 0, z: (F.a + F.b) / 2 }; B.rethink(); } if (l.open === 1) L.done = true; }
