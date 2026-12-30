@@ -58,6 +58,6 @@ There are three difficulties, a best time for each, and a daily run: the same po
 
 On a phone there are four thumb buttons: Fire, Aim, Crouch and Reload (with your ammo count). The left thumb moves from wherever it lands, the right thumb looks, holding Fire aims and keeps shooting, and doors open when you walk into them (an open door swings shut if you push it from behind). Automatic fire, a switch in Settings, shoots by itself at a man who is already fighting you, or was until a flashbang blinded him; it never decides for you who is a gunman. A fifth button appears when there is something to do, such as taking the key or a rifle. The touch code is in `js/main.js`, under "help for thumbs" and "Touch". A game controller works too.
 
-Pausing offers Resume, Restart and Main menu. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
+Pausing offers Resume, Restart and Main menu, and Choose a floor when you are playing one floor on its own. `manifest.json`, `sw.js` and `icons/` let the game be installed to a phone's home screen and run offline. That needs the `blackout` folder to be served from its own web address.
 
 `node blackout/test/flat.test.js` checks that every room and hiding place on all three floors and the roof can be reached, and that the stairs can be climbed. Run it after moving walls or furniture. `node blackout/test/words.test.js` checks that nothing is missing in French. Run it after adding or changing any text.
