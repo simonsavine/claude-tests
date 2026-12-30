@@ -95,3 +95,13 @@
 @media(max-height:460px){#panel>*+*{margin-top:9px}#panel h1{font-size:32px;padding:0}[data-mode=title] .card{padding:10px 12px 12px;gap:2px}[data-mode=title] .card p{font-size:15px}[data-mode=title] .card button{padding:8px;font-size:17px}[data-mode=title] #text{font-size:15.5px;line-height:1.35}#panel #pControls .keys{font-size:15.5px;gap:5px 14px}.set{min-height:43px}}
 @media(orientation:landscape) and (max-width:760px){[data-mode=title] #modes{grid-template-columns:1fr 1fr}[data-mode=title] .card h2{font-size:19px}[data-mode=title] .card div{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){#ammo.low em{animation:none}}
+
+/* ---- choose a floor */
+#pReplay{max-width:1120px}#pReplay #level{margin-bottom:12px}#panel #pReplay p{margin-bottom:12px;color:#c9cac3}
+#replay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#replay button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:13px 14px;text-align:left;background:#262d2fe6;border-radius:4px}
+#replay b{font-size:22px;line-height:1.15}#replay span{font-size:16px;font-weight:500;line-height:1.3;color:#c9cac3}#replay small{margin-top:auto;padding-top:6px;font-size:15px;font-weight:500;color:var(--amber)}
+#replay button:hover:enabled{background:#343d40}#replay button:active:enabled{background:var(--ink);color:#0a0c0d}#replay button:active:enabled :is(span,small){color:inherit}
+#replay button:disabled{opacity:1;background:#12181ad9}#replay button:disabled :is(b,small){color:var(--dim)}
+@media(max-width:760px){#replay{grid-template-columns:1fr 1fr}#replay button{min-height:96px}}
+#panel:not([data-mode=title]) #bFloors{order:1}#panel:not([data-mode=title]) #menu{order:2}

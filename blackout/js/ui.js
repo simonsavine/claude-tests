@@ -20,14 +20,21 @@ const UI = (() => {
   addEventListener('resize', apply); apply();
 
   // ---- pages of the menu: '' is the menu itself
-  function page(name) { $('panel').dataset.page = name; $('panel').scrollTop = 0; $('back').hidden = $('pageName').hidden = !name; $('title').hidden = !!name; $('pageName').textContent = name ? T(name === 'settings' ? 'Settings' : 'Controls') : ''; $('bControls').hidden = $('bSettings').hidden = !!name; $('pSettings').hidden = name !== 'settings'; $('pControls').hidden = name !== 'controls'; }
+  function page(name) { $('panel').dataset.page = name; $('panel').scrollTop = 0; $('back').hidden = $('pageName').hidden = !name; $('title').hidden = !!name; $('pageName').textContent = name ? T({ settings: 'Settings', controls: 'Controls', replay: 'Choose a floor' }[name]) : ''; $('bControls').hidden = $('bSettings').hidden = !!name; $('pSettings').hidden = name !== 'settings'; $('pControls').hidden = name !== 'controls'; $('pReplay').hidden = name !== 'replay'; $(name === 'replay' ? 'pReplay' : 'foot').prepend($('level')); }
   $('bSettings').onclick = () => page('settings'); $('bControls').onclick = () => page('controls'); $('back').onclick = () => page('');
   $('lang').addEventListener('click', () => setTimeout(() => page('settings'))); // changing the language redraws the menu, so come back here
   page('');
 
+  function floors(plan, upTo, best, level, told, go) { // the cards under Choose a floor. upTo: the furthest floor you have reached
+    const list = $('replay'); list.textContent = ''; plan.forEach((M, i) => {
+      const b = document.createElement('button'), time = best[`floor${i}_${level}`], put = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.append(e); }; b.disabled = i > upTo; b.onclick = () => go(i);
+      put('b', floorName(i)); put('span', T(M.about)); put('small', i > upTo ? T('Reach it in the mission first.') : time ? `${T('Best time')}${Words.lang === 'fr' ? '\u00a0' : ''}: ${told(time)}` : T('No time yet.')); list.append(b);
+    });
+  }
+  const floorName = i => PLANS[i].open ? T('Roof') : `${T('Flat')} ${PLANS[i].flat}`;
   function screen(mode, run, floor, won, goal) { // a menu has just opened
-    $('panel').dataset.mode = mode; page(''); if (mode === 'pause' || mode === 'end') { set.told = true; save(); } $('text').hidden = mode === 'title' && set.told; const steps = $('floors'), on = !!run && !run.hold && !run.range && (mode === 'pause' || mode === 'end'); steps.hidden = !on; steps.textContent = '';
-    if (on) PLANS.forEach((p, i) => { if (p.targets) return; const li = document.createElement('li'); li.textContent = p.open ? T('Roof') : `${T('Flat')} ${p.flat}`; li.className = won || i < floor ? 'done' : i === floor ? 'here' : ''; if (i === floor && !won) li.setAttribute('aria-current', 'step'); steps.append(li); });
+    $('panel').dataset.mode = mode; page(''); if (mode === 'pause' || mode === 'end') { set.told = true; save(); } $('text').hidden = mode === 'title' && set.told; const steps = $('floors'), on = !!run && !run.hold && !run.range && !run.solo && (mode === 'pause' || mode === 'end'); steps.hidden = !on; steps.textContent = '';
+    if (on) PLANS.forEach((p, i) => { if (p.targets) return; const li = document.createElement('li'); li.textContent = floorName(i); li.className = won || i < floor ? 'done' : i === floor ? 'here' : ''; if (i === floor && !won) li.setAttribute('aria-current', 'step'); steps.append(li); });
     $('now').hidden = !(mode === 'pause' && goal); $('nowText').textContent = goal || '';
   }
 
@@ -63,5 +70,5 @@ const UI = (() => {
     const side = Math.min(150, W * .22), px = (x + 1) / 2 * W, qx = Math.max(side, Math.min(W - side - (W > H ? 130 : 0), px)), qy = Math.max(H * .3, Math.min(H * .55, (1 - y) / 2 * H)), off = px < qx - 1 ? 'left' : px > qx + 1 ? 'right' : '';
     el.style.transform = `translate(${qx.toFixed(1)}px,${qy.toFixed(1)}px)`; if (el.className !== off) el.className = off; write(el.lastElementChild, `${Math.round(d)}\u00a0m`);
   }
-  return { set, save, screen, page, frame };
+  return { set, save, screen, page, floors, frame };
 })();

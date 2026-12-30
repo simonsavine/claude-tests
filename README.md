@@ -25,6 +25,8 @@ Come up behind a gunman who hasn't noticed you, crouched and with the torch off,
 
 **Run at a closed door** that opens away from you and you burst through it, and a gunman right behind it is stunned for a moment. It is loud. On a phone, **raising your sights close to a corner leans you round it**.
 
+**Choose a floor** (on the Mission card, once you have reached flat 16) plays one floor on its own, up to the furthest you have been. Everyone starts it with the same kit, each floor keeps a best time for each difficulty, and the run you have saved is left alone (`soloRun` in `js/main.js`; the text on the cards and the rounds you start with are `about` and `spare` in `js/mission.js`).
+
 The **practice range** on the main menu is a gutted flat with figures that count your hits and stand up again: one moves, one wears armour, one is behind plasterboard and three are in a side room. There is a rifle and a shotgun on the bench. The rifle comes back when you have used it up, and you never run out for the pistol or the shotgun. It does not touch your saved run or your best times.
 
 There are three difficulties, a best time for each, and a daily run: the same positions for everyone that day, with a different rule for each weekday.

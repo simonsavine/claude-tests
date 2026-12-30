@@ -1,15 +1,16 @@
 // The mission, floor by floor: who is there, what you are told, and what happens to you if it goes wrong.
 // storey: the number on the wall. men: gunmen in the flat when you arrive. lift, stairs: one more who turns up later. hide: who is hiding there.
+// about: the line on its card under Choose a floor. spare: pistol rounds to start with when you play only that floor (45 if it isn't given).
 // bold: how often they shoot through a wall at where they think you are. skill: how quickly they notice you and how straight they shoot. harm: how much a hit costs you, lower where there are more of them.
 const MISSION = [
-  { storey: 3, men: 1, lift: true, hide: 'Neighbour', bold: .2, skill: 1, harm: 1, goal: 'Flat 12 is on the right. Stop the gunman. Find your neighbour.', radio: ['He went into twelve. Your neighbour never came out. Door\'s on your right.', 'radio_start'],
+  { about: 'Get your neighbour out.', storey: 3, men: 1, lift: true, hide: 'Neighbour', bold: .2, skill: 1, harm: 1, goal: 'Flat 12 is on the right. Stop the gunman. Find your neighbour.', radio: ['He went into twelve. Your neighbour never came out. Door\'s on your right.', 'radio_start'],
     first: [['He\'s down. Now find your neighbour.', 'radio_down'], ['He\'s given up. Now find your neighbour.', 'radio_gave']], clear: ['That\'s the last of them. Take the stairs.', 'radio_last'], ask: ['Okay. I\'m right behind you.', 'follow'], out: 'Get your neighbour to the stairs. Red door, end of the corridor.' },
-  { storey: 4, men: 2, stairs: true, bold: .4, skill: 1, harm: .85, goal: 'Find the key to the top floor. The caretaker kept it in flat 16.', radio: ['The next gate is locked. The super in sixteen has the key.', 'radio_gate'], hint: ['They have a generator running. The fuse box is in the corridor.', 'radio_fuse'],
+  { about: 'Find the key to the top floor.', storey: 4, men: 2, stairs: true, bold: .4, skill: 1, harm: .85, goal: 'Find the key to the top floor. The caretaker kept it in flat 16.', radio: ['The next gate is locked. The super in sixteen has the key.', 'radio_gate'], hint: ['They have a generator running. The fuse box is in the corridor.', 'radio_fuse'],
     more: ['One down. There are more in there.', 'radio_more'], clear: ['That apartment is clear.', 'radio_clear'] },
-  { storey: 5, men: 3, hide: 'Witness', bold: .6, skill: 1, harm: .8, goal: 'Stop the gunmen. Find the witness in flat 20.', radio: ['Top floor. They have the witness in twenty, and they will shoot through the walls.', 'radio_top'],
+  { about: 'Free the witness.', storey: 5, men: 3, hide: 'Witness', bold: .6, skill: 1, harm: .8, goal: 'Stop the gunmen. Find the witness in flat 20.', radio: ['Top floor. They have the witness in twenty, and they will shoot through the walls.', 'radio_top'],
     more: ['One down. There are more in there.', 'radio_more'], clear: ['That apartment is clear.', 'radio_clear'], ask: ['I saw everything. Get me out of here.', 'witness'], out: 'Get the witness to the stairs.', up: 'Take the witness up to the roof.', leave: ['They\'ve taken the floors below you. Go up. We\'re sending a helicopter to the roof.', 'radio_roof'] },
   // The roof. escort: who arrives with you. seen, fire, below, over: the radio, as it happens.
-  { storey: 6, men: 3, escort: 'Witness', bold: .3, skill: .95, harm: .8, goal: 'Cross the roof. Start the generator, behind the lift housing.', radio: ['The helicopter can\'t find you in the dark. Start the generator, behind the elevator housing.', 'radio_genny'], hold: 'Hold the roof. Helicopter in {t}',
+  { about: 'Hold on for the helicopter.', spare: 60, storey: 6, men: 3, escort: 'Witness', bold: .3, skill: .95, harm: .8, goal: 'Cross the roof. Start the generator, behind the lift housing.', radio: ['The helicopter can\'t find you in the dark. Start the generator, behind the elevator housing.', 'radio_genny'], hold: 'Hold the roof. Helicopter in {t}',
     seen: ['We see your light. One minute out. They\'ll have seen it too.', 'radio_seen'], fire: ['They\'re on the fire stairs. Far corner.', 'radio_fire'], below: ['More on the main stairs, by the red door.', 'radio_below'], over: ['We\'re over you. Bring the witness into the light.', 'radio_over'], out: 'Bring the witness into the light.' }
 ];
 // Hold out: no way up and nobody to find. They come for you, and each wave is a little bigger and sharper than the last.
@@ -41,6 +42,7 @@ const ENDS = {
   gaveUp: ['You shot a man who had given up', 'His hands were up and his rifle was on the floor. Once a man gives up, leave him be.'],
   lost: { Neighbour: ['Your neighbour was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'], Witness: ['The witness was killed', 'They follow you into danger. Look at them and tell them to wait while you clear the way.'] },
   shot: { Neighbour: 'You shot your neighbour', Witness: 'You shot the witness' }, phone: 'It was a phone in that hand. Take the extra half second to look.', empty: 'They were unarmed. Take the extra half second to look.',
+  floor: ['Floor cleared', 'Go again for a better time, or pick another floor.'],
   won: 'The witness is safe', mercy: 'Three floors and a rooftop, and nobody had to die.', all: 'Nobody in the building is armed any more.', some: 'Some of them got away, but they will not find the witness.'
 };
 const TIPS = {
