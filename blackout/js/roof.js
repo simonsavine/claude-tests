@@ -38,7 +38,7 @@ class Rooftop {
   begin(G) { this.G = G; this.fly = 0; this.on = 0; this.said = 0; this.squads = ROOFTOP.squads.map(s => ({ ...s })); if (this.heli) { this.heli.visible = this.beam.visible = false; } }
   start(K) { // the generator catches, the floodlight comes on, and everybody for a mile can see where you are
     const G = this.G; if (G.stage !== 'deck') return; G.stage = 'stand'; G.power = true; G.left_ = ROOFTOP.wait; this.t = 0; K.sound('breaker', GENNY); K.sound('starter', GENNY); K.stale();
-    for (const m of G.gunmen) if (!m.down && !m.away && m.state !== 'fight') { m.last = { x: GENNY.x, y: 0, z: GENNY.z - 1 }; m.state = 'listen'; m.wait = 1 + Math.random() * 2; m.rethink(); }
+    for (const m of G.gunmen) if (!m.down && !m.away && !m.fighting) { m.last = { x: GENNY.x, y: 0, z: GENNY.z - 1 }; m.state = 'listen'; m.wait = 1 + Math.random() * 2; m.rethink(); }
     K.later(1500, () => K.radio(...K.M.seen));
   }
   step(dt, K) {

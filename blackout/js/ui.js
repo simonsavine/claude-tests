@@ -53,7 +53,7 @@ const UI = (() => {
   }
   function eyes(dt, p) { // an arc towards each gunman who is looking at you. It fills as he makes you out, and turns red when he has
     let i = 0; if (set.seen && !G.over) for (const m of G.gunmen) {
-      if (m.down || m.away || m.giving > 0) continue; const sure = m.state === 'fight', k = Math.min(1, m.notice); m.redFor = sure ? (m.redFor ?? .9) - dt : undefined;
+      if (m.down || m.away || m.giving > 0) continue; const sure = m.fighting, k = Math.min(1, m.notice); m.redFor = sure ? (m.redFor ?? .9) - dt : undefined;
       if (sure ? m.redFor <= 0 : k < .06) continue; let a = arcs[i]; if (!a) { a = arcs[i] = document.createElement('i'); $('eyes').append(a); } i++;
       a.style.transform = `rotate(${(-wrap(yawTo(p, m.p.pos) - p.yaw)).toFixed(3)}rad)`; a.style.opacity = sure ? Math.min(1, m.redFor * 3) : .35 + k * .65; a.style.setProperty('--w', `${Math.round(18 + k * 62)}px`); flag(a, 'sure', sure);
     }

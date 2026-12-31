@@ -1,0 +1,10 @@
+// Checks the posed movements: every fall starts standing and ends on the floor, every flinch ends where it began, and left and right swap cleanly.
+// Run with: node test/motion.test.js
+const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, `../${f}`), 'utf8');
+const M = new Function('self', 'const module = undefined, exports = undefined;' + read('vendor/three.min.js') + ';const THREE = self.THREE;' + read('js/moves.js') + read('js/motion.js') + ';return Motion')(globalThis);
+let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } }, V = (x, z) => ({ x, y: 0, z });
+for (const k of ['back', 'front', 'knees', 'spin', 'drop', 'leg']) { const a = M.at(k, 0, M.HIPS, false, M.fresh()), b = M.at(k, 99, M.HIPS, false, M.fresh()); ok(a.neck.y > 1.35, `${k} starts standing`); ok(b.neck.y < .5 && b.pelvis.y < .25, `${k} ends on the floor (${b.neck.y.toFixed(2)})`); for (let t = 0; t < M.long(k); t += .02) for (const [j, q] of Object.entries(M.at(k, t))) ok(isFinite(q.x + q.y + q.z) && (j === 'face' || q.y > -.25) && q.y < 1.9, `${k} ${j} at ${t}`); }
+for (const k of ['chest', 'behind', 'arm', 'head', 'knee', 'run']) { const a = M.at(k, 0, M.HIPS, false, M.fresh()), b = M.at(k, 99, M.HIPS, false, M.fresh()); for (const j in a) if (!/el|wr|ha/.test(j)) ok(a[j].distanceTo(b[j]) < .03, `${k} does not come back: ${j}`); }
+{ const a = M.at('spin', .5, M.HIPS, false, M.fresh()), b = M.at('spin', .5, M.HIPS, true, M.fresh()); ok(Math.abs(a.wrR.x + b.wrL.x) < 1e-6 && Math.abs(a.wrR.z - b.wrL.z) < 1e-6, 'right and left swap'); }
+ok(M.fall('head', V(0, 1), 0).clip === 'drop', 'a head shot drops him'); ok(M.fall('chest', V(0, -1), 0).clip === 'front', 'shot in the back, he falls on his face'); ok(M.flinch('chest', V(0, -1), 0).clip === 'behind', 'a flinch from behind'); ok(M.flinch('arm', V(0, 1), -1).flip, 'the left arm is the mirrored one');
+console.log(bad ? `${bad} problems` : `ok: ${n} checks on 13 movements`); process.exit(bad ? 1 : 0);

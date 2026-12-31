@@ -8,10 +8,10 @@ const Coach = (() => {
   function due(g, shout) { // what is worth saying at this moment, most pressing first
     const p = g.player, men = g.gunmen.filter(m => !m.away && !m.down);
     if (p.hp > 0 && p.hp < 60) return 'hurt';
-    if (men.some(m => m.state === 'fight' && m.sees(g.eye()))) return 'fight';
+    if (men.some(m => m.fighting && m.sees(g.eye()))) return 'fight';
     if (shout) return 'shout';
-    if (S.seen && men.some(m => m.state !== 'fight' && m.notice > .15)) return 'seen';
-    if (g.gunmen.some(m => m.down && !m.looted && !m.away && dist(p, m.p.pos) < 6 && m.sees(g.eye())) && !men.some(m => m.state === 'fight')) return 'loot';
+    if (S.seen && men.some(m => !m.fighting && m.notice > .15)) return 'seen';
+    if (g.gunmen.some(m => m.down && !m.looted && !m.away && dist(p, m.p.pos) < 6 && m.sees(g.eye())) && !men.some(m => m.fighting)) return 'loot';
     if (g.t > .8) return 'move'; return null;
   }
   function frame(dt, g, touch, joy, shout) {

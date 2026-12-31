@@ -154,7 +154,7 @@ function placeDoor(d) { // the leaf as a box: shut in its frame, or folded back 
 
 function ray(flat, o, d, max = 40) { // everything a straight line passes through, nearest first
   const hits = [], end = o.z + d.z * max, test = S => { for (const s of S) {
-    if (s.ghost) continue;
+    if (s.ghost || s.off) continue;
     let t0 = 0, t1 = max, n = null, miss = false;
     for (const a of ['x', 'y', 'z']) {
       if (Math.abs(d[a]) < 1e-7) { if (o[a] < s[a + '0'] || o[a] > s[a + '1']) { miss = true; break; } continue; }
@@ -167,7 +167,7 @@ function ray(flat, o, d, max = 40) { // everything a straight line passes throug
   return hits.sort((a, b) => a.t - b.t);
 }
 function headroom(flat, p, y, lean) { // how much of this lean there is room for: your eyes stay a hand's width from every wall, or the view would cut into it
-  const S = (p.z > WELL.z0 - .9 ? [...flat.solids, ...SHAFT.solids] : flat.solids).filter(s => !s.ghost && s.kind !== 'floor' && s.y0 < y + .08 && s.y1 > y - .08 && p.x > s.x0 - .5 && p.x < s.x1 + .5 && p.z > s.z0 - .5 && p.z < s.z1 + .5); if (!S.length) return lean;
+  const S = (p.z > WELL.z0 - .9 ? [...flat.solids, ...SHAFT.solids] : flat.solids).filter(s => !s.ghost && !s.off && s.kind !== 'floor' && s.y0 < y + .08 && s.y1 > y - .08 && p.x > s.x0 - .5 && p.x < s.x1 + .5 && p.z > s.z0 - .5 && p.z < s.z1 + .5); if (!S.length) return lean;
   const n = Math.ceil(Math.abs(lean) * LEAN / .02); for (let i = 1; i <= n; i++) { const l = lean * i / n * LEAN, x = p.x + Math.cos(p.yaw) * l, z = p.z - Math.sin(p.yaw) * l; if (S.some(s => Math.hypot(x - Math.max(s.x0, Math.min(s.x1, x)), z - Math.max(s.z0, Math.min(s.z1, z))) < .09)) return lean * (i - 1) / n; } return lean;
 }
 function clear(flat, a, b) { // can a see b?
