@@ -135,11 +135,11 @@ function makeFlat() {
     }
     run(at, w.to + past(w, w.to), 0, CEIL); if (w.kind === 'plaster') { if (!meets(w, w.from)) pieces[first].bare = -1; if (!meets(w, w.to)) pieces[pieces.length - 1].bare = 1; }
   }
-  for (const w of windows) solids.push(w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
+  for (const w of windows) solids.push(w.solid = w.axis === 'x' ? { x0: w.at - .01, x1: w.at + .01, z0: w.a, z1: w.b, y0: w.y0, y1: w.y1, kind: 'glass' } : { x0: w.a, x1: w.b, z0: w.at - .01, z1: w.at + .01, y0: w.y0, y1: w.y1, kind: 'glass' });
   const open = PLAN.open; if (!open) for (const [x0, x1, z0, z1] of [[LIFT.x0 - .1, LIFT.x0, LIFT.z0, LIFT.z1], [LIFT.x1, LIFT.x1 + .1, LIFT.z0, LIFT.z1], [LIFT.x0, LIFT.x1, LIFT.z0 - .1, LIFT.z0]]) solids.push({ x0, x1, z0, z1, y0: 0, y1: 2.3, kind: 'metal' });
   const lift = { open: 0, target: 0, leaves: [-1, 1].map(side => ({ side, y0: 0, y1: DOOR, z0: -1.53, z1: -1.47, kind: 'metal', lift: true })) }; if (!open) solids.push(...lift.leaves); placeLift(lift);
   if (open) solids.push({ x0: open.x0, x1: open.x1, z0: open.z0, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }); else solids.push({ x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: -.2, y1: 0, kind: 'floor' }, { x0: -3, x1: 11, z0: -3.1, z1: WELL.z0, y0: CEIL, y1: 3, kind: 'brick' });
-  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, soft: !!f.soft, thin: !!f.thin || ['lamp', 'plant', 'chair'].includes(f.k) }); }
+  for (const f of FURNITURE) if (f.h) { const y = f.y || 0; solids.push({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2, y0: f.top ? f.h - .06 : y, y1: y + f.h, kind: f.kind, low: !!f.top, soft: !!f.soft, thin: !!f.thin || ['lamp', 'plant', 'chair'].includes(f.k), f }); }
   for (const t of PLAN.targets || []) if (!t.slide) solids.push({ x0: t.x - .16, x1: t.x + .16, z0: t.z - .16, z1: t.z + .16, y0: 0, y1: 1.8, kind: 'wood', ghost: true });
   for (const d of doors) { d.solid = { kind: d.metal ? 'metal' : 'wood', door: d, y0: 0, y1: DOOR }; solids.push(d.solid); placeDoor(d); }
   return { solids, pieces, doors, windows, lift, plan: PLAN };
