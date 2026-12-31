@@ -1,6 +1,6 @@
 // fits both hands to the pistol: no part inside the gun or the other hand, pads and palm touching. node fit.js seconds
 const { chromium } = require('playwright');const fs=require('fs');(async()=>{const D=__dirname+'/../../blackout/js/';const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack).slice(0,500)));p.on('console',m=>console.log(m.text().slice(0,900)));
-await p.setContent('<body></body>');for(const f of ['../vendor/three.min','words','flat','textures','clothes','scene','people','hand-shape','hands','shotgun-shape','gun'])await p.addScriptTag({content:fs.readFileSync(D+f+'.js','utf8')});
+await p.setContent('<body></body>');for(const f of ['../vendor/three.min','words','flat','textures','clothes','scene','people','hand-shape','hands','rifle-shape', 'shotgun-shape','gun'])await p.addScriptTag({content:fs.readFileSync(D+f+'.js','utf8')});
 const r=await p.evaluate(({secs,only})=>{
 const H=handShape||(new Hand(skinMaterial(),sleeveMaterial()),handShape),G=H.geo.attributes,N=H.names,V3=THREE.Vector3;
 const hand=new Hand(new THREE.MeshBasicMaterial(),new THREE.MeshBasicMaterial());

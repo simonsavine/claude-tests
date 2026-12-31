@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), D = __dirname + '/../../blackout/js/';
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', String(e.stack).slice(0, 500))); await p.setContent('<body></body>');
-  for (const f of ['../vendor/three.min', 'words', 'flat', 'textures', 'clothes', 'scene', 'people', 'hand-shape', 'hands', 'shotgun-shape', 'gun']) await p.addScriptTag({ content: fs.readFileSync(D + f + '.js', 'utf8') }); await p.addScriptTag({ content: fs.readFileSync(__dirname + '/solid.js', 'utf8') });
+  for (const f of ['../vendor/three.min', 'words', 'flat', 'textures', 'clothes', 'scene', 'people', 'hand-shape', 'hands', 'rifle-shape', 'shotgun-shape', 'gun']) await p.addScriptTag({ content: fs.readFileSync(D + f + '.js', 'utf8') }); await p.addScriptTag({ content: fs.readFileSync(__dirname + '/solid.js', 'utf8') });
   const r = await p.evaluate(({ name, secs }) => {
     const V3 = THREE.Vector3, gun = buildPistol({}), { left, firing, body, long, shot } = gun, rad = Math.PI, own = Solid.own, pad = Solid.pad;
     const TH = HAND_THUMB.map(v => new V3(...v)), nail = new V3(...HAND_NAIL), dirT = j => TH[j + 1].clone().sub(TH[j]).normalize(), hinge = j => { const d = dirT(j), m = nail.clone().addScaledVector(d, -nail.dot(d)).normalize(); return m.cross(d).normalize(); }, J = HAND_SHAPE.joints; // thumb joints bend round their own hinge
