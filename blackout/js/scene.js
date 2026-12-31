@@ -32,10 +32,27 @@ class Kit { // collects shapes per material
     for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const a = j * (A + 1) + i, b = a + 1, c = a + A + 1, e = c + 1; ix.push(a, b, c, b, e, c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); this.add(mat, g, new THREE.Matrix4(), o.tint);
   }
   place(x, z, ry = 0) { this.base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); }
-  build() {
-    const g = new THREE.Group(); this.made = {}; for (const k in this.b) { const b = this.b[k], geo = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) geo.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); const m = new THREE.Mesh(geo, this.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); this.made[k] = m; }
-    return g;
+  build() { // big shapes are cut into blocks a few metres wide, so that whatever is out of view costs nothing, and corners that are exactly alike are kept once
+    const g = new THREE.Group(); this.made = {}; for (const k in this.b) {
+      const b = this.b[k], n = b.p.length / 9, at = [0, 1, 2].map(() => new Float32Array(n)), whole = (this.breaks || []).flatMap(it => it.own.filter(o => o[0] === k)); for (let t = 0; t < n; t++) for (let a = 0; a < 3; a++) at[a][t] = b.p[t * 9 + a] + b.p[t * 9 + 3 + a] + b.p[t * 9 + 6 + a];
+      for (const [, from, to] of whole) for (const q of at) q.fill(q[from / 9], from / 9, to / 9); // a thing that can break stays in one block, in one run
+      const home = whole.length ? { part: new Uint16Array(n), slot: new Uint32Array(n), geos: [] } : null; if (home) this.made[k] = home;
+      cut(Uint32Array.from({ length: n }, (_, i) => i), at).forEach((list, i) => { const geo = weld(b, list); if (home) { home.geos.push(geo); list.forEach((t, j) => { home.part[t] = i; home.slot[t] = j; }); } const m = new THREE.Mesh(geo, this.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); });
+    }
+    this.b = {}; return g;
   }
+}
+function cut(list, at) { // halve the list of triangles across its longest side until each block is small enough
+  if (list.length < 3000) return [list]; let axis = 0, wide = 0; for (let a = 0; a < 3; a++) { let lo = 1e9, hi = -1e9; for (const t of list) { const v = at[a][t]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > wide) { wide = hi - lo; axis = a; } } if (wide < 6) return [list]; // the sum of three corners, so 6 is two metres
+  const q = at[axis], mid = Float32Array.from(list, t => q[t]).sort()[list.length >> 1], one = list.filter(t => q[t] < mid), two = list.filter(t => q[t] >= mid); return one.length && two.length ? [...cut(one, at), ...cut(two, at)] : [list];
+}
+function weld(b, list) { // one drawable shape out of these triangles
+  const n = list.length * 3, F = new Float32Array(n * 11), W = new Uint32Array(F.buffer), size = 2 ** Math.ceil(Math.log2(n * 1.5 + 1)), table = new Int32Array(size).fill(-1), I = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); let m = 0;
+  for (let j = 0; j < n; j++) {
+    const c = list[j / 3 | 0] * 3 + j % 3, o = m * 11; for (let i = 0; i < 3; i++) { F[o + i] = b.p[c * 3 + i]; F[o + 3 + i] = b.n[c * 3 + i]; F[o + 8 + i] = b.c[c * 3 + i]; } F[o + 6] = b.u[c * 2]; F[o + 7] = b.u[c * 2 + 1];
+    let h = 0; for (let i = 0; i < 11; i++) h = Math.imul(h ^ W[o + i], 0x9E3779B1) ^ h >>> 15; h = (h ^ h >>> 13) & size - 1; let v; while ((v = table[h]) >= 0) { let i = 0; while (i < 11 && W[v * 11 + i] === W[o + i]) i++; if (i === 11) break; h = h + 1 & size - 1; } if (v < 0) v = table[h] = m++; I[j] = v;
+  }
+  const geo = new THREE.BufferGeometry(); for (const [k, from, s] of [['position', 0, 3], ['normal', 3, 3], ['uv', 6, 2], ['color', 8, 3]]) { const a = new Float32Array(m * s); for (let v = 0; v < m; v++) for (let i = 0; i < s; i++) a[v * s + i] = F[v * 11 + from + i]; geo.setAttribute(k, new THREE.BufferAttribute(a, s)); } geo.setIndex(new THREE.BufferAttribute(I, 1)); return geo;
 }
 function softBox(w, h, d, r) { // a box with rounded edges, which is what catches the light
   r = Math.min(r, w / 2, h / 2, d / 2); if (r < .002 || Math.max(w, h, d) / r > 300) return new THREE.BoxGeometry(w, h, d); // hair-thin bevels do not draw cleanly

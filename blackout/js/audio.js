@@ -34,6 +34,11 @@ function renderHandling(kind) { // magazine and slide, built from the same steel
   for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * 1.4) * Math.min(1, (N - i) / 1200); return [d];
 }
 // All sound is synthesised. Shots are layered: a crack, a body, a thump, and the room ringing after.
+// Recordings that can arrive after the game has started. get resolves to true once they are all here, or false if one can't be had; asking again then tries again.
+const Late = {
+  got: {}, here: new Set(), has: (...f) => f.every(k => Late.here.has(k)),
+  get: (...f) => Promise.all(f.map(k => Late.got[k] ||= new Promise(ok => { const s = document.createElement('script'); s.src = `js/${k}.js`; s.onload = () => { Late.here.add(k); ok(true); }; s.onerror = () => { delete Late.got[k]; s.remove(); ok(false); }; document.head.append(s); }))).then(a => a.every(Boolean))
+};
 const Sound = {
   vol: .8, ctx: null, takes: {}, last: {},
   prepare() { for (const k in SHOTS) this.takes[k] = Array.from({ length: 5 }, () => renderShot(SHOTS[k])); for (const k of ['magout', 'magin', 'slide', 'magfall', 'pumpback', 'pumpfwd', 'shellin']) this.takes[k] = [0, 1].map(() => renderHandling(k)); },
@@ -55,11 +60,12 @@ const Sound = {
       const hum = this.loop('lowpass', 130, .1), wind = this.loop('bandpass', 420, .018), lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .012; lfo.connect(lg).connect(wind.gain); lfo.start(); this.heart = 0; Air.start(a);
     } catch { this.ctx = null; }
   },
-  voices(lang) { // one set of spoken lines per language, unpacked the first time it is wanted
-    this.tongue = lang; const V = lang === 'fr' ? typeof VOICES_FR === 'undefined' ? null : VOICES_FR : VOICES, a = this.ctx; if (!a) return; this.sets ||= {}; if (!V) { this.lines = {}; return; }
+  voices(lang) { // one set of spoken lines per language, fetched and unpacked the first time it is wanted
+    this.tongue = lang; const file = lang === 'fr' ? 'voices-fr' : 'voices', a = this.ctx; if (!Late.has(file, 'voices-roof')) { this.lines = {}; return this.ready = Late.get(file, 'voices-roof').then(ok => ok && this.tongue === lang ? this.voices(lang) : null); }
+    const V = lang === 'fr' ? VOICES_FR : VOICES; if (!a) return; this.sets ||= {};
     if (!this.sets[lang]) { const L = this.sets[lang] = {}, un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; const todo = Object.entries({ ...V, ...VOICES_ROOF[lang] }).flatMap(([k, T]) => T.map((t, i) => [i, k, t])).sort((p, q) => p[0] - q[0]); // one take of every line first, then the spares: a slow phone has something to say right away
       const next = () => { const j = todo.shift(); return j && new Promise(ok => { setTimeout(ok, 3000); a.decodeAudioData(un(j[2]), q => { (L[j[1]] ||= [])[j[0]] = q; ok(); }, () => ok()); }).then(next); }; L.ready = Promise.all(Array.from({ length: 16 }, next)); }
-    this.lines = this.sets[lang]; this.ready = this.lines.ready;
+    this.lines = this.sets[lang]; return this.ready = this.lines.ready;
   },
   loop(type, f, vol) { const a = this.ctx, s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.white; s.loop = true; q.type = type; q.frequency.value = f; g.gain.value = vol; s.connect(q).connect(g).connect(this.muffle); s.start(); return g; },
   from(at, wet = .3, wall = false, bus = this.muffle) { // a place in the world: quieter with distance, panned, dull through walls

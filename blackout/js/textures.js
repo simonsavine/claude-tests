@@ -27,7 +27,7 @@ const Scan = {
   close() { this.got = {}; this.on = false; CLOUD.length = 0; },
   // At u, v (v runs up): red, green, blue, brightness against the average, slope across, slope up, roughness
   at(name, u, v) {
-    const s = this.got[name], q = this.q; if (!s) { q[0] = q[1] = q[2] = 150; q[3] = 1; q[4] = q[5] = 0; q[6] = .5; return q; }
+    const s = this.got[name], q = this.q; if (!s) { if (Paint.away && s !== null) throw Error('not sent: ' + name); q[0] = q[1] = q[2] = 150; q[3] = 1; q[4] = q[5] = 0; q[6] = .5; return q; }
     const w = s.w, x = (u - Math.floor(u)) * w - .5, y = (Math.ceil(v) - v) * w - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, X0 = (x0 + w) % w, X1 = (x0 + 1) % w, Y0 = (y0 + w) % w * w, Y1 = (y0 + 1) % w * w;
     const i = (Y0 + X0) * 4, j = (Y0 + X1) * 4, k = (Y1 + X0) * 4, l = (Y1 + X1) * 4, a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy, A = s.a, B = s.b;
     for (let n = 0; n < 3; n++) { q[n] = A[i + n] * a + A[j + n] * b + A[k + n] * c + A[l + n] * d; q[4 + n] = B[i + n] * a + B[j + n] * b + B[k + n] * c + B[l + n] * d; }
@@ -38,18 +38,22 @@ const Scan = {
 const packed = p => { p.fragmentShader = p.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(texture2D(normalMap,vNormalMapUv).rb*2.-1.,0.);mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));mapN.xy*=normalScale;normal=normalize(tbn*mapN);'); };
 
 // fn(u, v) gets 0..1 across the tile (v runs up) and returns [colour 0-255, height 0-1, roughness 0-1, slope across, slope up]
-function paint(size, metres, bump, fn, { bumps, ...extra } = {}) {
-  const make = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
-  const A = make(), B = make(), ga = A.getContext('2d'), gb = B.getContext('2d'), a = ga.createImageData(size, size), b = gb.createImageData(size, size), H = new Float32Array(size * size), N = new Float32Array(size * size * 2);
+function dabs(size, metres, bump, fn, bumps) { // the painting itself, as plain numbers
+  const a = new Uint8ClampedArray(size * size * 4), b = new Uint8ClampedArray(size * size * 4), H = new Float32Array(size * size), N = new Float32Array(size * size * 2);
   for (let y = 0, i = 0, n = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4, n++) {
     const [c, h, r, sx = 0, sy = 0] = fn((x + .5) / size, 1 - (y + .5) / size);
-    a.data[i] = c[0]; a.data[i + 1] = c[1]; a.data[i + 2] = c[2]; a.data[i + 3] = 255; H[n] = h; N[n * 2] = sx; N[n * 2 + 1] = sy;
-    b.data[i] = h * 255; b.data[i + 1] = r * 255; b.data[i + 2] = 0; b.data[i + 3] = 255;
+    a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; a[i + 3] = 255; H[n] = h; N[n * 2] = sx; N[n * 2 + 1] = sy;
+    b[i] = h * 255; b[i + 1] = r * 255; b[i + 2] = 0; b[i + 3] = 255;
   }
   if (!bumps) { const k = bump * size / metres / 2; for (let y = 0, i = 0, n = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4, n++) { // slopes: the photograph's own, plus those of whatever was painted on top
     const l = H[y * size + (x + size - 1) % size], r = H[y * size + (x + 1) % size], u = H[(y + size - 1) % size * size + x], d = H[(y + 1) % size * size + x], sx = N[n * 2] - (r - l) * k, sy = N[n * 2 + 1] - (u - d) * k, q = Math.max(1, Math.hypot(sx, sy) / .9);
-    b.data[i] = (sx / q * .5 + .5) * 255; b.data[i + 2] = (sy / q * .5 + .5) * 255; } }
-  ga.putImageData(a, 0, 0); gb.putImageData(b, 0, 0);
+    b[i] = (sx / q * .5 + .5) * 255; b[i + 2] = (sy / q * .5 + .5) * 255; } }
+  return { a, b };
+}
+function paint(size, metres, bump, fn, { bumps, ...extra } = {}) {
+  const make = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+  let { a, b } = Paint.done || dabs(size, metres, bump, fn, bumps); if (Paint.away) return { a, b }; const A = make(), B = make();
+  for (const [cv, d] of [[A, a], [B, b]]) cv.getContext('2d').putImageData(new ImageData(d, size, size), 0, 0); a = b = null;
   const tex = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / metres, 1 / metres); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const s = tex(B, false), base = { map: tex(A, true), roughnessMap: s, roughness: 1, metalness: 0, vertexColors: true, ...extra };
   if (bumps) return new THREE.MeshStandardMaterial({ ...base, bumpMap: s, bumpScale: bump });
@@ -124,3 +128,23 @@ function leafWear(x, y, u, v, paint_, under, wide, steel) {
   const lost = Math.min(1, step01(.03, .004, edge + noise(u * 70, v * 70, 70) * .05) * step01(.35, .6, fbm(u + .2, v + .4, 12)) + step01(.72, .75, fbm(u + .5, v + .2, 44, 3)) * Math.min(1, foot * 1.4 + hand * .7)), dirt = hand * .3 + foot * .24 + mark * .34;
   let c = mul(paint_, (.9 + n * .12 + b * .02) * k); c = mixc(c, steel ? [40, 26, 22] : [96, 80, 56], Math.min(.7, dirt)); c = mixc(c, mul(under, .8 + fine * .3), lost); return [c, .5 + b * .18 - lost * .8, Math.min(1, .3 + n * .2 - hand * .06 + foot * .25 + lost * .35), sx * .5, sy * .5];
 }
+
+// Painting every surface is most of the loading time, so a few helpers (js/painter.js) do it side by side. The pictures are the same to the last dot.
+// Where a page may not start helpers, such as one opened straight from a file, or if one fails, the rest is painted here.
+const Paint = {
+  away: false, done: null, // away: this is a helper. done: a surface that came back from one
+  needs: name => { const s = PAINTERS[name].toString() + (/leafWear/.test(PAINTERS[name]) ? leafWear : ''); return Object.keys(SCANS).filter(k => s.includes(`'${k}'`)); }, // the photographs a surface is painted from
+  all(tick) { // resolves to a material for every name in PAINTERS
+    const names = Object.keys(PAINTERS), out = {}, todo = [...names], many = Math.min(4, (navigator.hardwareConcurrency || 2) - 1 || 1), team = []; let left = names.length;
+    const finish = (name, got) => { this.done = got; try { out[name] = PAINTERS[name](); } finally { this.done = null; } left--; tick(); };
+    return new Promise((ok, no) => {
+      let over = false, alone = false; const end = () => { if (over || left) return; over = true; clearTimeout(slow); for (const w of team) w.terminate(); ok(Object.fromEntries(names.map(k => [k, out[k]]))); };
+      const here = async () => { if (alone) return; alone = true; try { while (todo.length) { const k = todo.shift(); await new Promise(r => setTimeout(r)); finish(k); } end(); } catch (e) { no(e); } };
+      const lose = w => { if (w.lost || over) return; w.lost = true; w.terminate(); if (w.job) todo.push(w.job); w.job = null; if (alone || team.every(q => q.lost)) here(); else for (const q of team) if (!q.lost && !q.job && q.up) give(q); };
+      const give = w => { const name = w.job = todo.shift(); if (!name) return; const scans = {}; for (const k of this.needs(name)) if (!w.has.has(k)) { w.has.add(k); scans[k] = Scan.got[k] || null; } w.postMessage({ name, scans }); };
+      const slow = setTimeout(() => { for (const w of team) if (!w.up) lose(w); }, 6000); // one that never even started
+      try { for (let i = 0; i < many; i++) { const w = new Worker('js/painter.js'); team.push(w); w.has = new Set(); w.onerror = e => { e.preventDefault?.(); lose(w); }; w.onmessage = ({ data }) => { if (w.lost) return; if (data.up) w.up = true; else if (data.bad) { console.warn('A helper could not paint a surface; painting it here.', data); return lose(w); } else { w.job = null; } if (todo.length) give(w); if (data.name) { try { finish(data.name, data); } catch (e) { return no(e); } end(); } }; } }
+      catch { for (const w of team) lose(w); if (!team.length) here(); }
+    });
+  }
+};

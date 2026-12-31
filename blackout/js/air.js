@@ -42,8 +42,8 @@ const Air = {
 
   // ---- sound
   start(a) { // called once the browser lets sound begin
-    const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; this.rec = {}; this.loops = null;
-    this.ready = Promise.all(Object.entries(typeof RECORDED === 'undefined' ? {} : RECORDED).flatMap(([k, L]) => L.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (this.rec[k] ||= [])[i] = q; ok(); }, () => ok()))))).then(() => this.wire(a));
+    const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }; this.rec = {}; this.loops = null; if (!Late.has('recorded')) { this.ready = Late.get('recorded').then(ok => ok ? this.start(a) : this.wire(a)); return; }
+    return this.ready = Promise.all(Object.entries(RECORDED).flatMap(([k, L]) => L.map((t, i) => new Promise(ok => a.decodeAudioData(un(t), q => { (this.rec[k] ||= [])[i] = q; ok(); }, () => ok()))))).then(() => this.wire(a));
   },
   wire(a) {
     const bus = a.createGain(); bus.gain.value = 0; bus.connect(Sound.muffle); this.bus = bus; const L = {}; for (const k of ['rainin', 'rainout', 'wind']) { const b = this.rec[k]?.[0]; if (!b) continue; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner(); s.buffer = b; s.loop = true; s.loopStart = LAP; s.loopEnd = b.duration - LAP; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; s.connect(f).connect(g).connect(p).connect(bus); s.start(0, LAP); L[k] = { g: g.gain, f: f.frequency, p: p.pan }; }

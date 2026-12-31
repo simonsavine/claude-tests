@@ -12,9 +12,9 @@ const Guns = {
   // what the synthesised set calls the same thing, and how much later it has to start
   OLD: { magin: ['magin', .07], slide: ['slide', .02], riflemagout: ['magout', 0], riflemagin: ['magin', .08], riflepull: null, reach: null, grip: null, riflebolt: ['slide', 0], pumpback: ['pumpback', .068], pumpfwd: ['pumpfwd', .068], shellin: ['shellin', .045] },
   start(a) {
-    if (typeof GUNSHOTS === 'undefined') return; const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }, got = {};
+    if (!Late.has('gunshots')) { this.ready = Late.get('gunshots').then(ok => ok && this.start(a)); return; } const un = s => { const b = atob(s), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); return d.buffer; }, got = {};
     const open = s => new Promise(ok => a.decodeAudioData(un(s), ok, () => ok()));
-    this.ready = Promise.all([open(GUNSHOTS_CLICK), ...Object.entries(GUNSHOTS).flatMap(([k, L]) => L.map(([hit, s], i) => open(s).then(b => { if (b) (got[k] ||= [])[i] = { b, hit }; })))]).then(([click]) => {
+    return this.ready = Promise.all([open(GUNSHOTS_CLICK), ...Object.entries(GUNSHOTS).flatMap(([k, L]) => L.map(([hit, s], i) => open(s).then(b => { if (b) (got[k] ||= [])[i] = { b, hit }; })))]).then(([click]) => {
       let top = 0; if (click) { const d = click.getChannelData(0); for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > Math.abs(d[top])) top = i; } const late = click ? top / click.sampleRate - .05 : 0; // some browsers leave the MP3's silent start in: skip as much as they left
       this.skip = late > .004 && late < .08 ? late - .0005 : 0; for (const k in got) this.bank[k] = got[k].filter(Boolean);
     });

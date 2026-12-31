@@ -38,13 +38,14 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/main.js`: movement, shooting, reloading, menus, saving (speeds and damage are at the top; `stages` runs the gates, key and endings; `runLift` times the man in the lift; `wave` and `waves` run Hold out)
 - `js/flashbang.js`: how a flashbang flies, who it blinds and for how long, and the throwing hand (the numbers are in `FLASH` at the top)
 - `js/range.js`: the figures on the practice range. Where they stand is `targets` in `js/flat.js`
+- `js/painter.js`: a helper that paints surfaces on another processor core while the game loads. `Paint` at the end of `js/textures.js` starts up to four and hands out the work; where a page can't start them, the game paints as before
 - `js/clothes.js`: the coats, scarf and shoes in the hall
 - `js/hands.js`, `js/hand-shape.js`: your own hands: the sculpted shape (from the WebXR input profiles, MIT licence, turned into a script by `tools/hand/make.py`), the skin, nails and sleeves. Their poses are in `js/gun.js`
 - `js/rifle-shape.js`, `js/shotgun-shape.js`: the rifle's and the pump shotgun's shape and paint, made in Blender with the free Bool Tool add-on by the scripts in `tools/guns/` (`rifle.py` and `shotgun.py` are the guns, `pack.sh` puts them in the game; do not edit these by hand)
-- `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting
+- `js/people.js`, `js/gun.js`, `js/scene.js`, `js/textures.js`, `js/view.js`: bodies, weapons, rooms, surfaces, lighting. `Kit.build` in `scene.js` cuts big shapes into blocks, so what is out of view isn't drawn
 - `js/real.js`, `js/men.js`, `js/folk.js`: the realistic people. `real.js` fits a body onto the joints that `people.js` moves; `men.js` (gunmen) and `folk.js` (the three neighbours and witnesses) are the shapes, pictures and recorded walk, made by the scripts in `tools/people/` (do not edit them by hand). `real:` in a look in `main.js` says which body it uses, and `pale:` how far the torch dims for light skin and clothes
 - `js/moves.js`, `js/motion.js`: how the gunmen fall, flinch, run and lean, posed on a Rigify body in Blender by `tools/moves/moves.py` (do not edit `moves.js` by hand). `motion.js` picks the movement for a hit; `steer` in `js/people.js` pulls a falling body along it while walls and furniture still stop him
-- `js/audio.js`: synthesised sound
+- `js/audio.js`: synthesised sound, and `Late`, which fetches the recordings (voices, guns, rain) while the walls are being painted, so they are not listed in `index.html`
 - `js/scans.js`: photographed surfaces (plaster, paint, tiles, parquet, wood, metal) from Poly Haven, CC0; `js/textures.js` paints the building from them
 - `js/furniture.js`: furniture from Poly Haven models, CC0, made smaller by `tools/furniture/make.mjs`; `Stuff` in `js/scene.js` places it, and code-built pieces stand in if it can't be read
 - `js/bathroom.js`: the toilet, basin, bath and radiators, modelled in Blender with Bool Tool by `tools/bathroom/bathroom.py`; `Bath` in `js/scene.js` places them

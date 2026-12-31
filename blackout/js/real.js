@@ -46,8 +46,8 @@ const Real = (() => {
   const about = (out, q, from, to) => out.compose(b.copy(from).applyQuaternion(q).negate().add(to), q, one); // turn by q, and carry the point `from` to `to`
   class Body {
     constructor(scene, o) {
-      const P = this.P = PEOPLE[o.real], p = P.paint[o.topColor] ||= paint(P.mats, o.tint || '#fff'); this.bones = P.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new THREE.Skeleton(this.bones, this.bones.map(() => new THREE.Matrix4()));
-      this.meshes = Object.keys(P.geo).filter(k => k !== 'helmet' || o.plate).map(k => [k, p[k] || p.kit]).map(([k, m]) => { const s = new THREE.SkinnedMesh(P.geo[k], m); s.bind(this.skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; scene.add(s); return s; });
+      const P = this.P = PEOPLE[o.real], p = P.paint[o.topColor] ||= paint(P.mats, o.tint || '#fff'); this.bones = P.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new THREE.Skeleton(this.bones, this.bones.map(() => new THREE.Matrix4())); this.reach = new THREE.Sphere(v3(), 1.7); // everything he can touch: out of sight, he isn't drawn
+      this.meshes = Object.keys(P.geo).filter(k => k !== 'helmet' || o.plate).map(k => [k, p[k] || p.kit]).map(([k, m]) => { const s = new THREE.SkinnedMesh(P.geo[k], m); s.bind(this.skel, new THREE.Matrix4()); s.boundingSphere = this.reach; s.castShadow = s.receiveShadow = true; scene.add(s); return s; });
       this.blink = 1 + Math.random() * 4; this.gaze = [0, 0, 0]; this.lid = 0; this.fear = 0; this.speech = 0; this.jaw = 0; this.brow = 0; this.t = 0;
     }
     remove() { for (const m of this.meshes) m.parent?.remove(m); this.skel.dispose(); }
@@ -57,6 +57,7 @@ const Real = (() => {
       const g = this.gaze; if ((g[2] -= dt) < 0) { g[0] = (Math.random() - .5) * .5 * calm; g[1] = (Math.random() - .5) * .2 * calm; g[2] = .3 + Math.random() * 1.8; }
     }
     set(J, hinge, grip, armed) {
+      this.reach.center.copy(J.pelvis);
       const { R, HAND, ix, inv, lids } = this.P, F = frames(J, hinge), B = this.bones, at = k => B[ix[k]].matrixWorld, turn = (k, q) => q.setFromRotationMatrix(at(k)); for (let i = 0; i < 15; i++) B[i].matrixWorld.multiplyMatrices(F[i], inv[i]);
       const blend = (k, A, C, p) => { turn(A, q0); turn(C, q1); q0.slerp(q1, .5); a.copy(p).applyMatrix4(at(A)).add(b.copy(p).applyMatrix4(at(C))).multiplyScalar(.5); about(at(k), q0, p, a); }; blend('spine', 'hips', 'chest', R.Spine1); blend('neck', 'chest', 'head', R.Neck);
       ['R', 'L'].forEach((q, i) => {

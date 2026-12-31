@@ -80,10 +80,11 @@ const Rich = (() => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), s = g.createLinearGradient(0, 0, 0, 128); for (const [a, b] of [[0, '#2a3138'], [.45, '#1a2026'], [.55, '#17130f'], [1, '#0a0806']]) s.addColorStop(a, b); g.fillStyle = s; g.fillRect(0, 0, 256, 128); for (const [x, y, w, h, q] of [[30, 34, 26, 34, '#b8d4ec'], [150, 38, 18, 30, '#8fb0cc'], [96, 14, 14, 9, '#ffc27a'], [214, 26, 22, 8, '#ffd9a8']]) { g.fillStyle = q; g.fillRect(x, y, w, h); }
     const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const pm = new THREE.PMREMGenerator(view.r), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); // two windows and two lamps, for metal to reflect
     const seen = new Set([mats.metal, mats.ceramic]); for (const q of guns) q.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && (o.material.metalness > .3 || o.material.roughness < .78)) seen.add(o.material); }); shiny = [...seen]; for (const m of shiny) { m.envMap = env; m.needsUpdate = true; }
-    for (const f of floors) if (f.group && !f.flat.plan.open) shafts(f.flat, f.group, view.moon);
+    floors.forEach(air);
     cone = new THREE.Mesh(new THREE.CylinderGeometry(1, .02, 1, 28, 1, true).translate(0, .5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float h;varying vec3 n,w;void main(){h=position.y;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);w=-q.xyz;gl_Position=projectionMatrix*q;}', fragmentShader: 'uniform float k;varying float h;varying vec3 n,w;void main(){float e=abs(dot(normalize(n),normalize(w)));gl_FragColor=vec4(vec3(.8,.88,1.)*k*e*e*(1.-h)*(1.-h)/(1.+h*5.)*smoothstep(.1,.9,length(w)),1.);}' })); cone.frustumCulled = false; cone.visible = false; cone.renderOrder = 3; scene.add(cone);
     const flatG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dark = new THREE.MeshBasicMaterial({ map: view.softTex, color: '#000', transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); blobs = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(flatG, dark); m.visible = false; scene.add(m); return m; });
   }
+  const air = f => { if (f.group && !f.flat.plan.open) shafts(f.flat, f.group, look.moon); };
   function floor(f) { open = !!f.flat.plan.open; U.rMap.value = f.shade ||= bake(f.flat.plan); U.rTop.value = open ? 0 : 1; chips?.clear(); }
 
   function frame(dt, G, people, sealed, lit) { // once a frame, after the lights have moved
@@ -92,5 +93,5 @@ const Rich = (() => {
     let i = 0; const put = (q, w) => { const b = blobs[i]; if (!b) return; i++; b.visible = true; b.position.set(q.x, ground(q.x, q.z, q.y, true) + .004, q.z); b.scale.setScalar(w); }; if (on() && !open) for (const m of people) { if (m.seen === false || inWell(m.p.pos)) continue; const J = m.p.J; if (m.p.limp) { put(J.neck, .8); put(J.pelvis, .8); } else { put(J.anL, .42); put(J.anR, .42); } } for (; i < blobs.length; i++) blobs[i].visible = false;
   }
   const UP = V(0, 1, 0);
-  return { setup, detail, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get outside() { return open; }, get eased() { return eased; } };
+  return { setup, air, detail, floor, frame, impact, struck, muzzle, tracer, shade, rim, on, full, ease: () => { if (!full()) return false; eased = true; return true; }, get outside() { return open; }, get eased() { return eased; } };
 })();
