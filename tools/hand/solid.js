@@ -7,12 +7,12 @@ const Solid = (() => {
     const { p, b } = of(m); inv.copy(m.matrixWorld).invert(); q.set(x, y, z).applyMatrix4(inv); if (!far && !b.containsPoint(q)) return 0; let n = 0, best = 1e9; const X = q.x, Y = q.y + 1.3e-6, Z = q.z + 1.7e-6;
     for (let i = 0; i < p.length; i += 9) {
       const ax = p[i] - X, ay = p[i + 1] - Y, az = p[i + 2] - Z, bx = p[i + 3] - X, by = p[i + 4] - Y, bz = p[i + 5] - Z, cx = p[i + 6] - X, cy = p[i + 7] - Y, cz = p[i + 8] - Z;
-      const u = by * cz - bz * cy, v = cy * az - cz * ay, w = ay * bz - az * by; if ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0)) { const s = u + v + w; if (s && (ax * u + bx * v + cx * w) / s > 0) n++; }
+      const u = by * cz - bz * cy, v = cy * az - cz * ay, w = ay * bz - az * by; if ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0)) { const s = u + v + w; if (s && (ax * u + bx * v + cx * w) / s > 0) n += Math.sign(s); }
       const e1x = bx - ax, e1y = by - ay, e1z = bz - az, e2x = cx - ax, e2y = cy - ay, e2z = cz - az, a = e1x * e1x + e1y * e1y + e1z * e1z, bb = e1x * e2x + e1y * e2y + e1z * e2z, c = e2x * e2x + e2y * e2y + e2z * e2z, d = e1x * ax + e1y * ay + e1z * az, e = e2x * ax + e2y * ay + e2z * az, det = a * c - bb * bb; // nearest point of the triangle
       let s = det > 1e-20 ? (bb * e - c * d) / det : 0, t = det > 1e-20 ? (bb * d - a * e) / det : 0; const D = (s, t) => { const x = ax + s * e1x + t * e2x, y = ay + s * e1y + t * e2y, z = az + s * e1z + t * e2z; return x * x + y * y + z * z; }, k = v => v < 0 ? 0 : v > 1 ? 1 : v;
       best = Math.min(best, s >= 0 && t >= 0 && s + t <= 1 && det > 1e-20 ? D(s, t) : Math.min(D(k(-d / (a || 1)), 0), D(0, k(-e / (c || 1))), (() => { const o = k((a + d - bb - e) / ((a - 2 * bb + c) || 1)); return D(1 - o, o); })()));
     }
-    return n & 1 ? Math.sqrt(best) : far ? -Math.sqrt(best) : 0;
+    return n ? Math.sqrt(best) : far ? -Math.sqrt(best) : 0;
   }
   const H = handShape || (new Hand(skinMaterial(), sleeveMaterial()), handShape), G = H.geo.attributes, ids = []; for (let i = 0; i < G.position.count; i += 3) ids.push(i);
   const own = ids.map(i => { let k = 0; for (let j = 1; j < 4; j++) if (G.skinWeight.getComponent(i, j) > G.skinWeight.getComponent(i, k)) k = j; return H.names[G.skinIndex.getComponent(i, k)]; }), pad = ids.map(i => [G.fin.getX(i), G.fin.getY(i), G.fin.getZ(i)]);

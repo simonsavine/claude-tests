@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), D = __dirname + '/../../blackout/js/', only = process.argv[2], step = +process.argv[3] || .02;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', String(e.stack).slice(0, 500))); await p.setContent('<body></body>');
-  for (const f of ['../vendor/three.min', 'words', 'flat', 'textures', 'clothes', 'scene', 'people', 'hand-shape', 'hands', 'gun']) await p.addScriptTag({ content: fs.readFileSync(D + f + '.js', 'utf8') }); await p.addScriptTag({ content: fs.readFileSync(__dirname + '/solid.js', 'utf8') });
+  for (const f of ['../vendor/three.min', 'words', 'flat', 'textures', 'clothes', 'scene', 'people', 'hand-shape', 'hands', 'shotgun-shape', 'gun']) await p.addScriptTag({ content: fs.readFileSync(D + f + '.js', 'utf8') }); await p.addScriptTag({ content: fs.readFileSync(__dirname + '/solid.js', 'utf8') });
   const rows = await p.evaluate(({ only, step }) => {
     const gun = buildPistol({}), out = [], down = v3(0, -1, 0), { left, right, firing, body, long, shot } = gun; gun.g.position.set(0, 0, 0);
     const mm = r => r.d < .0005 ? null : `${(r.d * 1000).toFixed(1)} ${r.at}`;
