@@ -46,6 +46,7 @@ There are three difficulties, a best time for each, and a daily run: the same po
 - `js/audio.js`: synthesised sound
 - `js/scans.js`: photographed surfaces (plaster, paint, tiles, parquet, wood, metal) from Poly Haven, CC0; `js/textures.js` paints the building from them
 - `js/furniture.js`: furniture from Poly Haven models, CC0, made smaller by `tools/furniture/make.mjs`; `Stuff` in `js/scene.js` places it, and code-built pieces stand in if it can't be read
+- `js/bathroom.js`: the toilet, basin, bath and radiators, modelled in Blender with Bool Tool by `tools/bathroom/bathroom.py`; `Bath` in `js/scene.js` places them
 - `js/recorded.js`, `js/air.js`: rain, wind, thunder, footsteps and doors from CC0 Freesound recordings (authors listed at the top of `js/recorded.js`), and the failing lamp, lightning and rain on the glass
 - `js/ui.js`, `css/ui.css`: the menu pages, the settings, and what the screen shows during a run: the warning when a gunman is spotting you, and the way marker
 - `js/hits.js`, `css/hits.css`: hit marks and their sounds, your health bar, and the bars over gunmen you have hit
